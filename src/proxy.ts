@@ -28,10 +28,7 @@ export default clerkMiddleware(async (auth, req) => {
 
   // Signed-in users go to their last portfolio. Everyone else, crawlers
   // included, gets the landing page that `/` renders.
-  if ((pathname === "/" || pathname === "/portfolio") && lastActivePortfolio?.value) {
-    if (!userId) {
-      return pathname === "/" ? NextResponse.next() : NextResponse.redirect(new URL(`/`, req.url));
-    }
+  if ((pathname === "/" || pathname === "/portfolio") && lastActivePortfolio?.value && userId) {
     return NextResponse.redirect(new URL(`/portfolio/${lastActivePortfolio.value}`, req.url));
   }
 

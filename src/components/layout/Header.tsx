@@ -15,7 +15,7 @@ export const Header = () => {
         viewport={{ once: true }}
       >
         <div className="flex items-center">
-          <a href="/home" className="flex items-center">
+          <a href="/" className="flex items-center">
             <div className="relative h-6 w-6">
               <Image src={"/icon.png"} alt="Logo" fill sizes="24px" priority />
             </div>

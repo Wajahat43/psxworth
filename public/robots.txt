@@ -3,7 +3,5 @@ Allow: /
 Disallow: /portfolio
 Disallow: /api/
 Disallow: /ingest/
-Disallow: /blocked
-Disallow: /stocksInfo
 
 Sitemap: https://www.psxworth.com/sitemap.xml

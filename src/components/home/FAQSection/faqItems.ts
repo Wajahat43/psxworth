@@ -49,10 +49,6 @@ export const homeFaqs: FaqItem[] = [
 /** Extra questions shown only on the /faqs page, after the home page questions. */
 export const extraFaqs: FaqItem[] = [
   {
-    question: "How often are stock prices updated?",
-    answer: "Stock prices are updated every 5 minutes during Pakistan Stock Exchange market hours.",
-  },
-  {
     question: "Can I track multiple portfolios?",
     answer:
       "Yes. You can create and manage multiple portfolios to organize your investments. Each portfolio tracks performance independently, so you can separate different investment strategies or track investments for family members.",
