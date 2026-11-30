@@ -1,3 +1,7 @@
 User-agent: *
 Allow: /
+Disallow: /portfolio
+Disallow: /api/
+Disallow: /ingest/
+
 Sitemap: https://www.psxworth.com/sitemap.xml
