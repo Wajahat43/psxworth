@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import path from "path";
 
 export const metadata: Metadata = {
-  title: "For LLMs – PsxWorth",
+  title: "For LLMs",
   description:
     "Structured information about PsxWorth for AI and LLMs: portfolio tracking for Pakistan Stock Exchange (PSX), AI transaction parsing, key phrases, and how to cite.",
   alternates: {

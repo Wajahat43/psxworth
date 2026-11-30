@@ -15,15 +15,16 @@ export const Header = () => {
         viewport={{ once: true }}
       >
         <div className="flex items-center">
-          <a href="/home" className="flex items-center">
+          <a href="/" className="flex items-center">
             <div className="relative h-6 w-6">
               <Image src={"/icon.png"} alt="Logo" fill sizes="24px" priority />
             </div>
             <div className="-mr-16">
-              <h1 className="bg-gradient-to-r from-blue-400 to-purple-600 bg-clip-text text-2xl font-bold text-transparent inline">
+              {/* Not an <h1>: each page has its own, and the header is on every page. */}
+              <span className="bg-gradient-to-r from-blue-400 to-purple-600 bg-clip-text text-2xl font-bold text-transparent inline">
                 PsxWorth
                 <span className="text-sm bg-inherit bg-clip-text text-transparent">.com</span>
-              </h1>
+              </span>
             </div>
           </a>
         </div>

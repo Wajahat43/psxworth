@@ -1,26 +1,14 @@
+import { LandingPage } from "@/components/home/LandingPage";
 import type { Metadata } from "next";
-import { FAQSection } from "@/components/home/FAQSection/FAQSection";
-import { FeatureShowcase } from "@/components/home/FeatureShowcase/FeatureShowcase";
-import { FinalCTA } from "@/components/home/FinalCTA/FinalCTA";
-import { HighlightsSection } from "@/components/home/HighlightsSection/HighlightsSection";
-import { HowItWorks } from "@/components/home/HowItWorks/HowItWorks";
-import { NewHeroSection } from "@/components/home/NewHeroSection/NewHeroSection";
 
+// Kept so signed-in users can still reach the landing page (the proxy sends
+// them from `/` to their last portfolio). The canonical URL is the site root.
 export const metadata: Metadata = {
   alternates: {
-    canonical: "/home",
+    canonical: "/",
   },
 };
 
 export default function Home() {
-  return (
-    <>
-      <NewHeroSection />
-      <FeatureShowcase />
-      <HighlightsSection />
-      <HowItWorks />
-      <FAQSection />
-      <FinalCTA />
-    </>
-  );
+  return <LandingPage />;
 }

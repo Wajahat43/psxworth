@@ -3,6 +3,9 @@ import type { Metadata } from "next";
 import React from "react";
 
 export const metadata: Metadata = {
+  title: "Contact Us",
+  description:
+    "Contact the PsxWorth team for help with your PSX portfolio tracker account, feature requests, or bug reports. We reply within 24 hours on business days.",
   alternates: {
     canonical: "/contact",
   },

@@ -4,6 +4,7 @@ import * as motion from "motion/react-client";
 import { ActionButtons } from "./components/ActionButtons";
 
 export const metadata: Metadata = {
+  title: "Create Your First PSX Portfolio",
   alternates: {
     canonical: "/welcome",
   },
