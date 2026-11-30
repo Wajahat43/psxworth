@@ -6,13 +6,12 @@ import { Toaster } from "@/components/ui/sonner";
 import { ClerkProvider } from "@clerk/nextjs";
 import { dark } from "@clerk/themes";
 import type { Metadata, Viewport } from "next";
-import Script from "next/script";
 import "./globals.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.psxworth.com"),
   title: {
-    default: "PsxWorth",
+    default: "PsxWorth: Free PSX Portfolio Tracker for Pakistan Stock Exchange",
     template: "%s | PsxWorth",
   },
   description:
@@ -94,7 +93,7 @@ export default function RootLayout({
       <html lang="en" className="h-full w-full">
         <head>
           {/* JSON-LD structured data */}
-          <Script
+          <script
             id="organization-jsonld"
             type="application/ld+json"
             dangerouslySetInnerHTML={{
@@ -108,7 +107,7 @@ export default function RootLayout({
               }),
             }}
           />
-          <Script
+          <script
             id="website-jsonld"
             type="application/ld+json"
             dangerouslySetInnerHTML={{
@@ -122,7 +121,7 @@ export default function RootLayout({
               }),
             }}
           />
-          <Script
+          <script
             id="webapp-jsonld"
             type="application/ld+json"
             dangerouslySetInnerHTML={{
