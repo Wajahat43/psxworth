@@ -1,5 +1,6 @@
 "use client";
 
+import { portfolioSymbolLabel } from "@/utils/constants/gold";
 import { StockDetailedPerformance } from "@/interfaces";
 import { Loader2 } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -78,7 +79,7 @@ export const PerformanceBarChart = ({ data }: PerformanceProps) => {
     {
       name: isTodayMode ? "Today's Return" : "Total Return",
       data: sortedData.map((stock) => ({
-        x: stock.stockSymbol,
+        x: portfolioSymbolLabel(stock.stockSymbol),
         y: isTodayMode
           ? (stock.todayPnLPercentage ?? null)
           : effectiveIncludeDividends

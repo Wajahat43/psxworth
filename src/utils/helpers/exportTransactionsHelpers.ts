@@ -1,4 +1,5 @@
 import { Transaction } from "@/types";
+import { isGold } from "@/utils/constants/gold";
 import { coerceToDatePreservingLocalDate, isLocalDate } from "@/types/localDate";
 import { formatCurrency, formatDate } from "@/utils/helpers/formatHelpers";
 import { calculateTotalValue, calculateCommissionAndTaxes } from "@/utils/helpers/transactionsHelpers";
@@ -22,7 +23,7 @@ interface ExportMetadata {
 /**
  * Converts a transaction to CSV row format
  */
-function transactionToCSVRow(transaction: Transaction, options: ExportOptions = {}): string[] {
+function transactionToCSVRow(transaction: Transaction, options: ExportOptions, includesGold: boolean): string[] {
   const { dateFormat = "formatted", currencyFormat = "formatted" } = options;
 
   const formatValue = (value: number | null | undefined) => {
@@ -55,6 +56,7 @@ function transactionToCSVRow(transaction: Transaction, options: ExportOptions = 
     formatDateValue(transaction.transactionDate),
     transaction.stockSymbol,
     transaction.numberOfShares.toString(),
+    ...(includesGold ? [isGold(transaction.stockSymbol) ? "tola" : "shares"] : []),
     formatValue(transaction.type === "dividend" ? null : transaction.pricePerShare),
     formatValue(transaction.type === "dividend" ? transaction.dividendPerShare : null),
     formatValue(commissionValue),
@@ -66,13 +68,13 @@ function transactionToCSVRow(transaction: Transaction, options: ExportOptions = 
 /**
  * Gets CSV headers for transactions
  */
-function getCSVHeaders(): string[] {
+function getCSVHeaders(includesGold: boolean): string[] {
   return [
     "Type",
     "Transaction Date",
-    "Stock Symbol",
-    "Number of Shares",
-    "Price per Share",
+    ...(includesGold
+      ? ["Symbol", "Quantity", "Unit", "Price per Unit (PKR)"]
+      : ["Stock Symbol", "Number of Shares", "Price per Share"]),
     "Dividend per Share",
     "Commission/Taxes",
     "Total Value",
@@ -85,8 +87,9 @@ function getCSVHeaders(): string[] {
  */
 export function exportTransactionsToCSV(transactions: Transaction[], options: ExportOptions = {}): string {
   const { includeHeaders = true } = options;
-  const headers = includeHeaders ? getCSVHeaders() : [];
-  const rows = transactions.map((transaction) => transactionToCSVRow(transaction, options));
+  const includesGold = transactions.some((transaction) => isGold(transaction.stockSymbol));
+  const headers = includeHeaders ? getCSVHeaders(includesGold) : [];
+  const rows = transactions.map((transaction) => transactionToCSVRow(transaction, options, includesGold));
   const headerRow = headers.map((header: string) => `"${header}"`).join(",");
   const dataRows = rows.map((row) => row.map((cell: string) => `"${cell}"`).join(","));
 

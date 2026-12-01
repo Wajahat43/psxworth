@@ -9,9 +9,10 @@ interface TransactionSubmitButtonProps {
   transactionType: TransactionType;
   isPending: boolean;
   isEditFlow: boolean;
+  gold: boolean;
 }
 
-export function TransactionSubmitButton({ transactionType, isPending, isEditFlow }: TransactionSubmitButtonProps) {
+export function TransactionSubmitButton({ transactionType, isPending, isEditFlow, gold }: TransactionSubmitButtonProps) {
   const getButtonConfig = () => {
     if (isEditFlow) {
       return {
@@ -22,11 +23,11 @@ export function TransactionSubmitButton({ transactionType, isPending, isEditFlow
     switch (transactionType) {
       case "buy":
         return {
-          text: "Buy Shares",
+          text: gold ? "Buy Gold" : "Buy Shares",
         };
       case "sell":
         return {
-          text: "Sell Shares",
+          text: gold ? "Sell Gold" : "Sell Shares",
         };
       case "dividend":
         return {

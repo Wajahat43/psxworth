@@ -1,5 +1,6 @@
 "use client";
 
+import { GOLD_SYMBOL } from "@/utils/constants/gold";
 import type { ApexOptions } from "apexcharts";
 import { Loader2 } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -89,6 +90,8 @@ export function HistoricalReturnsChart({ portfolioId }: HistoricalReturnsChartPr
   ];
 
   const hasData = data.length > 0;
+  const includesGold =
+    scope === "portfolio" ? availableStocks.includes(GOLD_SYMBOL) : effectiveSelectedStock === GOLD_SYMBOL;
 
   // Prevent wheel zoom on the chart while allowing page scroll
   useLayoutEffect(() => {
@@ -143,6 +146,12 @@ export function HistoricalReturnsChart({ portfolioId }: HistoricalReturnsChartPr
           />
         </div>
       </div>
+
+      {hasData && includesGold && (
+        <p className="px-3 py-2 text-xs text-muted-foreground">
+          Before the first Gold (24K) quote, the chart estimates Gold value at cost.
+        </p>
+      )}
 
       <div ref={chartContainerRef} className="w-full relative bg-slate-900" style={{ minHeight: "400px" }}>
         {isPending && !hasData ? (

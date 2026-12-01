@@ -1,5 +1,6 @@
 "use client";
 
+import { isGold } from "@/utils/constants/gold";
 import { SidebarTrigger } from "@/components/animate-ui/components/radix/sidebar";
 import { AllocationPerformance, UpcomingPayouts } from "@/components/organisms";
 import { ImportTransactions } from "@/components/organisms/ImportTransactions/ImportTransactions";
@@ -42,8 +43,12 @@ export function PortfolioPageTabs(props: PortfolioPageTabsProps) {
   const holdingsFilter = useHoldingsFilter(portfolioId);
   const filteredPerformance = portfolioPerformance?.filter((stock) => matchesHoldingsFilter(stock, holdingsFilter)) || [];
 
-  const symbols = filteredPerformance.map((s) => s.stockSymbol);
-  const symbolToShares = Object.fromEntries(filteredPerformance.map((s) => [s.stockSymbol, s.totalShares]));
+  const payoutHoldings = filteredPerformance.filter((holding) => !isGold(holding.stockSymbol));
+  const symbols = payoutHoldings.map((holding) => holding.stockSymbol);
+  const symbolToShares = Object.fromEntries(payoutHoldings.map((holding) => [holding.stockSymbol, holding.totalShares]));
+  const usesEstimatedGoldValue = filteredPerformance.some(
+    (holding) => isGold(holding.stockSymbol) && holding.totalShares > 0 && !holding.goldPriceDate
+  );
 
   const activeScrollRef =
     activeTab === "performance"
@@ -104,6 +109,12 @@ export function PortfolioPageTabs(props: PortfolioPageTabsProps) {
             />
           </div>
         </div>
+
+        {usesEstimatedGoldValue && (activeTab === "performance" || activeTab === "allocation") && (
+          <p className="px-3 pt-2 text-xs text-muted-foreground">
+            The Gold (24K) quote is unavailable. Its value is estimated at cost.
+          </p>
+        )}
 
         <div className="mt-0 min-h-0 flex-1">
           <TabsContent

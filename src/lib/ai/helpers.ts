@@ -1,3 +1,4 @@
+import { isGold } from "@/utils/constants/gold";
 import { toLocalDate } from "@/types/localDate";
 import { TransactionSchemaType } from "@/types";
 
@@ -30,7 +31,7 @@ const isValidType = (t: string | null): t is ValidTransactionType => {
 };
 
 export const parseTransactionsAIResponse = (aiResponse: AITransaction[]): Partial<TransactionSchemaType>[] => {
-  return aiResponse.filter((item) => isValidType(item.t)).map((item) => {
+  return aiResponse.filter((item) => isValidType(item.t) && !isGold(item.s)).map((item) => {
     const transaction: Partial<TransactionSchemaType> = {};
 
     // Map: t -> type (safe — isValidType guard already confirmed this is valid)

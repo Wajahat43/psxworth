@@ -11,6 +11,7 @@ import {
   StockPerformance,
 } from "@/features/historicalReturns/shared/types";
 import { HistoricalPrice } from "@/features/historicalReturns/shared/types";
+import { isGold } from "@/utils/constants/gold";
 import { eq, and, lte, asc } from "drizzle-orm";
 import { getHistoricalPrices } from "./historicalPrices";
 
@@ -74,11 +75,11 @@ function calculateHoldingsAndValue(
       const priceIndex = findLatestPriceBeforeDate(symbolPrices, date);
       if (priceIndex >= 0) {
         const foundPrice = symbolPrices[priceIndex];
-        price = foundPrice.close ?? foundPrice.adjustedClose ?? null;
+        price = foundPrice.close ?? (isGold(symbol) ? null : foundPrice.adjustedClose);
       }
     }
 
-    const value = shares * (price || 0);
+    const value = shares * (price ?? (isGold(symbol) ? stockPerformance[symbol]?.averageCost ?? 0 : 0));
     totalPortfolioValue += value;
 
     if (shares > 0 || value > 0) {

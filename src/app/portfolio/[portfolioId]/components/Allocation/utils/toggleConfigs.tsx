@@ -32,7 +32,7 @@ export const buildAllocationToggleConfigs = ({
         ...filters,
         viewMode: checked ? "sectors" : "stocks",
       }),
-    uncheckedLabel: "Stocks",
+    uncheckedLabel: "Holdings",
     checkedLabel: "Sectors",
     uncheckedIcon: <LineChart className="w-4 h-4" />,
     checkedIcon: <PieChart className="w-4 h-4" />,

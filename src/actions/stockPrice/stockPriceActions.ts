@@ -4,8 +4,9 @@ import { StockPreviousCloses, StockPrices } from "@/actions/stockPrice/interface
 import { dataDb } from "@/db";
 import { historicalPrices, stocksPricesTable } from "@/db/datadb-schema";
 import { ServerFunctionResponse } from "@/types";
+import { GOLD_SYMBOL } from "@/utils/constants/gold";
 import { captureException } from "@/utils/posthog/helpers";
-import { sql } from "drizzle-orm";
+import { getTableName, sql } from "drizzle-orm";
 import { unstable_cache } from "next/cache";
 
 export async function getLatestAllStocksPrices(): Promise<ServerFunctionResponse> {
@@ -51,7 +52,25 @@ export async function getLatestPreviousCloseForAllStocks(): Promise<ServerFuncti
 // Create cached version of the fetch function
 const getCachedStockPrices = unstable_cache(
   async () => {
-    const prices = await dataDb.select().from(stocksPricesTable);
+    const prices = await dataDb
+      .select({
+        symbol: stocksPricesTable.symbol,
+        price: stocksPricesTable.price,
+        updatedAt: stocksPricesTable.updatedAt,
+        goldPreviousClose: sql<number | null>`
+          CASE WHEN ${stocksPricesTable.symbol} = ${GOLD_SYMBOL} THEN (
+            SELECT ${historicalPrices.close}
+            FROM ${historicalPrices}
+            WHERE ${historicalPrices.symbol} = ${GOLD_SYMBOL}
+              AND ${historicalPrices.close} > 0
+              AND ${historicalPrices.close} < 'Infinity'::real
+              AND ${historicalPrices.date} < (${sql.identifier(getTableName(stocksPricesTable))}.${sql.identifier(stocksPricesTable.updatedAt.name)} AT TIME ZONE 'UTC')::date
+            ORDER BY ${historicalPrices.date} DESC
+            LIMIT 1
+          ) END
+        `,
+      })
+      .from(stocksPricesTable);
 
     const stockPrices: StockPrices = {};
     prices.forEach((price) => {
@@ -59,6 +78,7 @@ const getCachedStockPrices = unstable_cache(
         symbol: price.symbol,
         price: Number(price.price),
         updatedAt: price.updatedAt,
+        ...(price.goldPreviousClose != null && { previousClose: Number(price.goldPreviousClose) }),
       };
     });
 
@@ -82,6 +102,7 @@ const getCachedLatestPreviousCloses = unstable_cache(
         FROM ${historicalPrices}
         WHERE ${historicalPrices.close} IS NOT NULL
           AND ${historicalPrices.date} < CURRENT_DATE
+          AND ${historicalPrices.symbol} <> ${GOLD_SYMBOL}
         ORDER BY ${historicalPrices.symbol}, ${historicalPrices.date} DESC
       `
     );

@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { StockInfo } from "@/types";
+import { GOLD_NAME, GOLD_SYMBOL } from "@/utils/constants/gold";
 import { STOCKS_INFO } from "@/utils/constants/stockSymbols";
 import { ChevronsUpDown, Check, Search } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
@@ -15,16 +16,23 @@ import { ControllerRenderProps, FieldValues, Path, useFormContext } from "react-
 
 interface StockSelectProps<TFieldValues extends FieldValues> {
   field: ControllerRenderProps<TFieldValues, Path<TFieldValues>>;
+  includeGold?: boolean;
 }
 
-export function StockSelect<TFieldValues extends FieldValues>({ field }: StockSelectProps<TFieldValues>) {
+const MANUAL_SYMBOLS = [{ symbol: GOLD_SYMBOL, name: GOLD_NAME }, ...STOCKS_INFO];
+
+export function StockSelect<TFieldValues extends FieldValues>({
+  field,
+  includeGold = false,
+}: StockSelectProps<TFieldValues>) {
   "use no memo";
   const { error } = useFormField();
   const { clearErrors } = useFormContext<TFieldValues>();
 
   const [open, setOpen] = useState(false);
   const [searchValue, setSearchValue] = useState("");
-  const stocksInfo = STOCKS_INFO;
+  const stocksInfo = includeGold ? MANUAL_SYMBOLS : STOCKS_INFO;
+  const placeholder = includeGold ? "Stock or gold" : "Stock";
   const filteredStocks = !searchValue
     ? stocksInfo
     : stocksInfo.filter(
@@ -43,7 +51,7 @@ export function StockSelect<TFieldValues extends FieldValues>({ field }: StockSe
     setSearchValue("");
   };
 
-  const renderStockItem = (stock: StockInfo) => {
+  const renderStockItem = (stock: Pick<StockInfo, "symbol" | "name">) => {
     const isSelected = stock.symbol === field.value;
 
     return (
@@ -96,8 +104,8 @@ export function StockSelect<TFieldValues extends FieldValues>({ field }: StockSe
                     );
                   })()
                 : error
-                  ? `Stock - ${error.message}`
-                  : "Stock"}
+                  ? `${placeholder} - ${error.message}`
+                  : placeholder}
               <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
             </Button>
           </FormControl>
@@ -132,7 +140,7 @@ export function StockSelect<TFieldValues extends FieldValues>({ field }: StockSe
                 maxHeight="288px"
                 className="min-w-80"
                 loadingState={<div className="p-3 text-center text-slate-400">Loading stocks...</div>}
-                emptyState={<div className="p-3 text-center text-slate-400">No stock found.</div>}
+                emptyState={<div className="p-3 text-center text-slate-400">No matching symbols.</div>}
               />
             </motion.div>
           </AnimatePresence>

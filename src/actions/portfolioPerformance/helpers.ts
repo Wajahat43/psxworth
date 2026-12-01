@@ -1,6 +1,8 @@
+import type { StockPrice } from "@/actions/stockPrice/interfaces/stockPriceInterfaces";
 import { StockPerformance } from "@/db/schema";
 import { StockDetailedPerformance } from "@/interfaces";
 import { BuyTransaction, DividendTransaction, SellTransaction } from "@/types";
+import { isGold, isValidGoldPrice } from "@/utils/constants/gold";
 
 export const calculateDetailedPortfolioPerformance = (
   currentPrice: number,
@@ -53,6 +55,24 @@ export const calculateDetailedPortfolioPerformance = (
   };
 };
 
+export function calculateGoldPerformance(
+  performance: StockPerformance,
+  quote?: StockPrice
+): StockDetailedPerformance {
+  if (!quote || !isValidGoldPrice(quote.price)) {
+    return {
+      ...calculateDetailedPortfolioPerformance(performance.averageCost, performance),
+      goldPriceDate: null,
+    };
+  }
+
+  const goldPriceDate = new Date(quote.updatedAt).toISOString().slice(0, 10);
+  return {
+    ...calculateDetailedPortfolioPerformance(quote.price, performance, quote.previousClose),
+    goldPriceDate,
+  };
+}
+
 const calculateCommission = (amount: number, isPercentage: boolean | undefined, baseValue: number): number => {
   if (!amount) return 0;
 
@@ -85,7 +105,10 @@ export const calculateBuyPerformance = (stockData: any, transaction: BuyTransact
 };
 
 export const calculateSellPerformance = (stockData: any, transaction: SellTransaction) => {
-  const newTotalShares = stockData.totalShares - transaction.numberOfShares;
+  const remainingShares = stockData.totalShares - transaction.numberOfShares;
+  const float32WeightTolerance = Math.max(Math.abs(stockData.totalShares), transaction.numberOfShares) * 2 ** -23;
+  const newTotalShares =
+    isGold(transaction.stockSymbol) && Math.abs(remainingShares) <= float32WeightTolerance ? 0 : remainingShares;
   const newTotalCost = newTotalShares > 0 ? stockData.averageCost * newTotalShares : 0;
   const newAverageCost = newTotalShares > 0 ? newTotalCost / newTotalShares : 0;
 

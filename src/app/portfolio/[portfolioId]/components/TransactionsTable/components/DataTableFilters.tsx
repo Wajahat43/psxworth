@@ -1,5 +1,6 @@
 "use client";
 
+import { portfolioSymbolLabel } from "@/utils/constants/gold";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -129,7 +130,7 @@ export function DataTableFilters({ data, onFilterChange, activeFilters }: DataTa
 
           <DropdownMenuSeparator />
 
-          <DropdownMenuLabel>Stock Symbol</DropdownMenuLabel>
+          <DropdownMenuLabel>Symbol</DropdownMenuLabel>
           <div className="max-h-[200px] overflow-y-auto">
             {stockSymbols.map((symbol) => (
               <DropdownMenuCheckboxItem
@@ -138,7 +139,7 @@ export function DataTableFilters({ data, onFilterChange, activeFilters }: DataTa
                 onCheckedChange={() => toggleSymbolFilter(symbol)}
                 onSelect={(e) => e.preventDefault()}
               >
-                {symbol}
+                {portfolioSymbolLabel(symbol)}
               </DropdownMenuCheckboxItem>
             ))}
           </div>
