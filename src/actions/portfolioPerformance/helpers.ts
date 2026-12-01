@@ -106,8 +106,8 @@ export const calculateBuyPerformance = (stockData: any, transaction: BuyTransact
 
 export const calculateSellPerformance = (stockData: any, transaction: SellTransaction) => {
   const remainingShares = stockData.totalShares - transaction.numberOfShares;
-  const float32Tolerance = Math.max(Math.abs(stockData.totalShares), transaction.numberOfShares) * 2 ** -23;
-  const newTotalShares = Math.abs(remainingShares) <= float32Tolerance ? 0 : remainingShares;
+  const roundingTolerance = Math.max(Math.abs(stockData.totalShares), transaction.numberOfShares) * 1e-12;
+  const newTotalShares = Math.abs(remainingShares) <= roundingTolerance ? 0 : remainingShares;
   const newTotalCost = newTotalShares > 0 ? stockData.averageCost * newTotalShares : 0;
   const newAverageCost = newTotalShares > 0 ? newTotalCost / newTotalShares : 0;
 
