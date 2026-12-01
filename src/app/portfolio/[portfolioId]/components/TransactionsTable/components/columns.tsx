@@ -4,6 +4,7 @@ import { TableHeaderCell } from "@/components/ui/table";
 import { assetClassFor } from "@/lib/assetClasses";
 import { Transaction } from "@/types";
 import { formatCurrency, formatDate } from "@/utils/helpers/formatHelpers";
+import { isValidPrice } from "@/utils/helpers/helpers";
 import { calculateTotalValue, calculateCommissionAndTaxes } from "@/utils/helpers/transactionsHelpers";
 import { ColumnDef } from "@tanstack/react-table";
 import { ChevronRight } from "lucide-react";
@@ -24,7 +25,7 @@ export const getChangeSinceTransactionPct = (
   }
 
   const currentPrice = pricesBySymbol[transaction.stockSymbol];
-  if (currentPrice === undefined) {
+  if (!isValidPrice(currentPrice)) {
     return null;
   }
 
@@ -94,7 +95,7 @@ export const getTransactionsTableDesktopColumns = (
   {
     accessorKey: "stockSymbol",
     enableHiding: false,
-    header: ({ column }) => <TableHeaderCell column={column} heading="Stock" />,
+    header: ({ column }) => <TableHeaderCell column={column} heading="Symbol" />,
     cell: ({ row }) => {
       return (
         <div className="font-medium">{assetClassFor(row.original.stockSymbol).label(row.original.stockSymbol)}</div>
@@ -103,7 +104,7 @@ export const getTransactionsTableDesktopColumns = (
   },
   {
     accessorKey: "numberOfShares",
-    header: ({ column }) => <TableHeaderCell column={column} heading="Shares" />,
+    header: ({ column }) => <TableHeaderCell column={column} heading="Quantity" />,
     cell: ({ row }) => {
       return (
         <div className="font-medium">

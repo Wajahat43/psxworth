@@ -56,7 +56,7 @@ export const TransactionDetailCard = (props: TransactionDetailCardProps) => {
           <div className="space-y-2">
             <div className="text-sm text-slate-400">Basic Information</div>
             <div className="flex justify-between">
-              <span>Stock Symbol:</span>
+              <span>Symbol:</span>
               <span className="font-medium">{assetClass.label(data.stockSymbol)}</span>
             </div>
             <div className="flex justify-between">

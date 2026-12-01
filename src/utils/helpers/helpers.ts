@@ -9,6 +9,9 @@ export function isValidStockSymbol(stockSymbol: string): boolean {
   return STOCKS_INFO.some((stock) => stock.symbol === stockSymbol);
 }
 
+export const isValidPrice = (price: number | null | undefined): price is number =>
+  typeof price === "number" && Number.isFinite(price) && price > 0;
+
 /**
  * Formats a time in seconds to a human readable format
  * @param s The time in seconds

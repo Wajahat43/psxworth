@@ -49,7 +49,13 @@ export function TransactionEditForm({ transaction, control, watch }: Transaction
         <FormField
           control={control}
           name="numberOfShares"
-          render={({ field }) => <SharesCountInput field={field} label={assetClass.copy.quantityInput} />}
+          render={({ field }) => (
+            <SharesCountInput
+              field={field}
+              label={assetClass.copy.quantityInput}
+              fractional={assetClass.quantity.fractional}
+            />
+          )}
         />
 
         {transaction.type !== "dividend" && (

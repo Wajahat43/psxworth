@@ -14,10 +14,15 @@ export interface AssetClass {
   sectorName(symbol: string, stocksInfo: readonly StockInfo[]): string | undefined;
   supportsDividends: boolean;
   importable: boolean;
+  withoutQuote: "omit" | "cost";
+  dailyQuote: boolean;
+  quoteNote?: string;
+  formHint?: string;
   quantity: {
     min: number;
     minMessage: string;
     unit: string;
+    fractional: boolean;
     format(quantity: number): string;
     describe(quantity: number): string;
   };
@@ -32,5 +37,6 @@ export interface AssetClass {
     currentPrice: string;
     buy: string;
     sell: string;
+    perUnit: string;
   };
 }

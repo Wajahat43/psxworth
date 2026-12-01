@@ -75,19 +75,18 @@ const getCachedLatestPreviousCloses = unstable_cache(
   async () => {
     const result = await dataDb.execute(
       sql`
-        SELECT DISTINCT ON (${historicalPrices.symbol})
-          ${historicalPrices.symbol} AS symbol,
-          ${historicalPrices.date} AS date,
-          ${historicalPrices.close} AS close
-        FROM ${historicalPrices}
-        WHERE ${historicalPrices.close} IS NOT NULL
-          AND ${historicalPrices.date} < CURRENT_DATE
-        ORDER BY ${historicalPrices.symbol}, ${historicalPrices.date} DESC
+        SELECT DISTINCT ON (h."symbol") h."symbol" AS symbol, h."date" AS date, h."close" AS close
+        FROM ${historicalPrices} h
+        LEFT JOIN ${stocksPricesTable} p ON p."symbol" = h."symbol"
+        WHERE h."close" > 0
+          AND h."close" < 'Infinity'::real
+          AND h."date" < COALESCE((p."updatedAt" AT TIME ZONE 'Asia/Karachi')::date, CURRENT_DATE)
+        ORDER BY h."symbol", h."date" DESC
       `
     );
 
     const previousCloses: StockPreviousCloses = {};
-    const rows = Array.isArray(result) ? result : (result as any).rows ?? [];
+    const rows = Array.isArray(result) ? result : ((result as any).rows ?? []);
 
     rows.forEach((row: any) => {
       if (!row.symbol || row.close == null) {

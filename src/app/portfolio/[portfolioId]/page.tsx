@@ -1,8 +1,8 @@
 import { getPortfolios } from "@/actions/portfolio/portfolioActions";
 import { getDetailedPortfolioPerformance } from "@/actions/portfolioPerformance/portfolioPerformance";
-import { Portfolio } from "@/db/schema";
 import CommunityPromptHandler from "@/components/organisms/CommunityJoinPrompt/CommunityPromptHandler";
 import { Button } from "@/components/ui/button";
+import { Portfolio } from "@/db/schema";
 import { Metadata } from "next";
 import { PortfolioCookieSetter } from "./components/PortfolioCookieSetter";
 import { PortfolioPageTabs } from "./components/PortfolioPageTabs";
@@ -117,7 +117,7 @@ export default async function PortfolioPage({ params }: PortfolioPageProps) {
   return (
     <main className="mx-auto flex h-full min-h-0 flex-col px-0 pt-0 pb-0">
       <PortfolioCookieSetter portfolioId={portfolioId} />
-      <PortfolioPageTabs portfolioPerformance={performanceResponse.data} portfolioId={portfolioId} />
+      <PortfolioPageTabs portfolioPerformance={performanceResponse.data ?? []} portfolioId={portfolioId} />
       <CommunityPromptHandler />
     </main>
   );

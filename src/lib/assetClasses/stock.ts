@@ -12,10 +12,13 @@ export const stockAssetClass: AssetClass = {
   sectorName: (symbol, stocksInfo) => stocksInfo.find((info) => info.symbol === symbol)?.sectorName,
   supportsDividends: true,
   importable: true,
+  withoutQuote: "omit",
+  dailyQuote: false,
   quantity: {
     min: 1,
     minMessage: "Number of shares must be at least 1",
     unit: "shares",
+    fractional: false,
     format: (quantity) => quantity.toLocaleString(),
     describe: (quantity) => `${quantity} shares`,
   },
@@ -30,5 +33,6 @@ export const stockAssetClass: AssetClass = {
     currentPrice: "Current Price",
     buy: "Buy Shares",
     sell: "Sell Shares",
+    perUnit: "",
   },
 };

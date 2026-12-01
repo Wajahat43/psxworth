@@ -84,8 +84,11 @@ export function TransactionSummary({
           {getTypeLabel()}{" "}
           <span className="text-foreground font-medium">{assetClass.quantity.describe(numberOfShares!)}</span> of{" "}
           <span className="text-foreground font-medium">{stockName}</span> at{" "}
-          <span className="text-foreground font-medium">PKR {formatCurrency(perShareAmount!)}</span> for{" "}
-          <span className="text-muted-foreground font-semibold">{getAmountLabel().toLowerCase()}</span>{" "}
+          <span className="text-foreground font-medium">
+            PKR {formatCurrency(perShareAmount!)}
+            {transactionType === "dividend" ? "" : assetClass.copy.perUnit}
+          </span>{" "}
+          for <span className="text-muted-foreground font-semibold">{getAmountLabel().toLowerCase()}</span>{" "}
           <span className="text-foreground font-bold">PKR {formatCurrency(netAmount)}</span>
         </div>
       ) : (

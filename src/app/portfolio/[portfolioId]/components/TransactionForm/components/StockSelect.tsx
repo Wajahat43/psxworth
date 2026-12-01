@@ -101,8 +101,8 @@ export function StockSelect<TFieldValues extends FieldValues>({
                     );
                   })()
                 : error
-                  ? `Stock - ${error.message}`
-                  : "Stock"}
+                  ? `Holding - ${error.message}`
+                  : "Holding"}
               <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
             </Button>
           </FormControl>
@@ -137,7 +137,7 @@ export function StockSelect<TFieldValues extends FieldValues>({
                 maxHeight="288px"
                 className="min-w-80"
                 loadingState={<div className="p-3 text-center text-slate-400">Loading stocks...</div>}
-                emptyState={<div className="p-3 text-center text-slate-400">No stock found.</div>}
+                emptyState={<div className="p-3 text-center text-slate-400">No matching holdings.</div>}
               />
             </motion.div>
           </AnimatePresence>

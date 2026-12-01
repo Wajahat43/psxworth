@@ -51,7 +51,19 @@ export const portfolioPerformanceTableDesktopColumns: ColumnDef<StockDetailedPer
   {
     accessorKey: "currentPrice",
     header: ({ column }) => <TableHeaderCell column={column} heading="Current Price" />,
-    cell: ({ row }) => formatCurrency(row.getValue("currentPrice")),
+    cell: ({ row }) => {
+      const holding = row.original;
+      if (holding.quoteDate === null) return "—";
+      const assetClass = assetClassFor(holding.stockSymbol);
+      const price = `${formatCurrency(holding.currentPrice)}${assetClass.priceSuffix}`;
+      if (!assetClass.dailyQuote) return price;
+      return (
+        <div>
+          {price}
+          <div className="text-xs text-muted-foreground">{holding.quoteDate}</div>
+        </div>
+      );
+    },
   },
 
   {
@@ -172,8 +184,8 @@ export const portfolioPerformanceTableMobileColumns: ColumnDef<StockDetailedPerf
           <p className="font-medium">
             {formatCurrency(row.original.currentValue)}{" "}
             <span className="text-xs text-gray-500">
-              ({assetClassFor(row.original.stockSymbol).quantity.format(row.original.totalShares)} ×{" "}
-              {formatCurrency(row.original.currentPrice)})
+              {row.original.quoteDate !== null &&
+                `(${assetClassFor(row.original.stockSymbol).quantity.format(row.original.totalShares)} × ${formatCurrency(row.original.currentPrice)})`}
             </span>
           </p>
           <div>

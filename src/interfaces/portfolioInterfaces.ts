@@ -4,6 +4,7 @@ export interface StockDetailedPerformance extends StockPerformance {
   totalProfit: number;
   currentValue: number;
   currentPrice: number;
+  quoteDate?: string | null;
   previousCloseValue: number | null;
   unrealizedProfit: number;
   sinceAverageBuyPrice: number;

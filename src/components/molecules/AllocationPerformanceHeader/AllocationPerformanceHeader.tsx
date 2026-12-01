@@ -20,7 +20,7 @@ export const AllocationPerformanceHeader = ({
     <Toggle
       checked={viewMode === "sectors"}
       onChange={(checked) => setViewMode(checked ? "sectors" : "stocks")}
-      uncheckedLabel="Stocks"
+      uncheckedLabel="Holdings"
       uncheckedIcon={<Scale className="w-4 h-4" />}
       checkedLabel="Sectors"
       checkedIcon={<PieChartIcon className="w-4 h-4" />}

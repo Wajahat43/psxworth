@@ -88,8 +88,8 @@ export default function TransactionForm(props: TransactionFormProps) {
       );
     } else {
       createTransaction.mutate(data, {
-        onSuccess: () => {
-          onSuccess?.();
+        onSuccess: (result) => {
+          if (result.success) onSuccess?.();
         },
       });
     }
@@ -119,10 +119,18 @@ export default function TransactionForm(props: TransactionFormProps) {
           />
         </div>
 
+        {assetClass.formHint && <p className="text-xs text-muted-foreground">{assetClass.formHint}</p>}
+
         <FormField
           control={form.control}
           name="numberOfShares"
-          render={({ field }) => <SharesCountInput field={field} label={assetClass.copy.quantityInput} />}
+          render={({ field }) => (
+            <SharesCountInput
+              field={field}
+              label={assetClass.copy.quantityInput}
+              fractional={assetClass.quantity.fractional}
+            />
+          )}
         />
 
         {/* Conditionally render pricePerShare for buy/sell or dividendPerShare for dividend */}
