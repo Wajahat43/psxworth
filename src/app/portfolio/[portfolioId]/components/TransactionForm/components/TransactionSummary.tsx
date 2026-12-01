@@ -1,6 +1,6 @@
 "use client";
 
-import { STOCKS_INFO } from "@/utils/constants/stockSymbols";
+import { assetClassFor } from "@/lib/assetClasses";
 import { formatCurrency } from "@/utils/helpers/formatHelpers";
 
 interface TransactionSummaryProps {
@@ -22,9 +22,8 @@ export function TransactionSummary({
   commissionAndTaxes,
   isCommissionPercentage,
 }: TransactionSummaryProps) {
-  // Get stock name
-  const stock = STOCKS_INFO.find((s) => s.symbol === stockSymbol);
-  const stockName = stock?.name || stockSymbol;
+  const assetClass = assetClassFor(stockSymbol);
+  const stockName = assetClass.name(stockSymbol);
 
   // Check if we have enough data to show summary
   const hasValidData =
@@ -51,8 +50,7 @@ export function TransactionSummary({
       }
     }
 
-    netAmount =
-      transactionType === "buy" ? totalAmount + commission : totalAmount - commission;
+    netAmount = transactionType === "buy" ? totalAmount + commission : totalAmount - commission;
   }
 
   const getTypeLabel = () => {
@@ -83,7 +81,8 @@ export function TransactionSummary({
     <div className="bg-muted/50 rounded-lg px-3 py-2 border border-border/50 text-sm min-h-[3.5rem] flex items-center">
       {hasValidData ? (
         <div className="text-muted-foreground">
-          {getTypeLabel()} <span className="text-foreground font-medium">{numberOfShares}</span> shares of{" "}
+          {getTypeLabel()}{" "}
+          <span className="text-foreground font-medium">{assetClass.quantity.describe(numberOfShares!)}</span> of{" "}
           <span className="text-foreground font-medium">{stockName}</span> at{" "}
           <span className="text-foreground font-medium">PKR {formatCurrency(perShareAmount!)}</span> for{" "}
           <span className="text-muted-foreground font-semibold">{getAmountLabel().toLowerCase()}</span>{" "}

@@ -2,10 +2,19 @@
 
 import { TableHeaderCell } from "@/components/ui/table";
 import { StockDetailedPerformance } from "@/interfaces";
+import { assetClassFor } from "@/lib/assetClasses";
 import { formatCurrency, formatPercentage, formatValueWithPercentage } from "@/utils/helpers/formatHelpers";
 import { ColumnDef } from "@tanstack/react-table";
 import { ChevronRight } from "lucide-react";
 import { twMerge } from "tailwind-merge";
+
+const holdingLabel = (holding: StockDetailedPerformance) =>
+  assetClassFor(holding.stockSymbol).label(holding.stockSymbol);
+
+const formatPosition = (holding: StockDetailedPerformance) => {
+  const assetClass = assetClassFor(holding.stockSymbol);
+  return `${assetClass.quantity.format(holding.totalShares)} x ${formatCurrency(holding.averageCost)}${assetClass.priceSuffix}`;
+};
 
 // Helper to get color class based on value
 const getProfitLossColorClass = (value: number): string => {
@@ -30,11 +39,9 @@ export const portfolioPerformanceTableDesktopColumns: ColumnDef<StockDetailedPer
             />
           </div>
           <div className="flex flex-col gap-1 ">
-            <p className="font-medium">{row.original.stockSymbol}</p>
+            <p className="font-medium">{holdingLabel(row.original)}</p>
             <div>
-              <p className="text-xs">
-                {row.original.totalShares} x {formatCurrency(row.original.averageCost)}
-              </p>
+              <p className="text-xs">{formatPosition(row.original)}</p>
             </div>
           </div>
         </div>
@@ -106,6 +113,7 @@ export const portfolioPerformanceTableDesktopColumns: ColumnDef<StockDetailedPer
     accessorKey: "totalDividends",
     header: ({ column }) => <TableHeaderCell column={column} heading="Total Dividends" />,
     cell: ({ row }) => {
+      if (!assetClassFor(row.original.stockSymbol).supportsDividends) return "—";
       const value = row.getValue("totalDividends") as number;
       const colorClass = getProfitLossColorClass(value);
 
@@ -143,11 +151,9 @@ export const portfolioPerformanceTableMobileColumns: ColumnDef<StockDetailedPerf
             />
           </div>
           <div className="flex flex-col gap-1 ">
-            <p className="font-medium">{row.original.stockSymbol}</p>
+            <p className="font-medium">{holdingLabel(row.original)}</p>
             <div>
-              <p className="text-xs">
-                {formatCurrency(row.original.totalShares)} x {formatCurrency(row.original.averageCost)}
-              </p>
+              <p className="text-xs">{formatPosition(row.original)}</p>
             </div>
           </div>
         </div>
@@ -166,7 +172,8 @@ export const portfolioPerformanceTableMobileColumns: ColumnDef<StockDetailedPerf
           <p className="font-medium">
             {formatCurrency(row.original.currentValue)}{" "}
             <span className="text-xs text-gray-500">
-              ({row.original.totalShares} × {formatCurrency(row.original.currentPrice)})
+              ({assetClassFor(row.original.stockSymbol).quantity.format(row.original.totalShares)} ×{" "}
+              {formatCurrency(row.original.currentPrice)})
             </span>
           </p>
           <div>
@@ -177,7 +184,9 @@ export const portfolioPerformanceTableMobileColumns: ColumnDef<StockDetailedPerf
           <div>
             <p className={`text-xs ${getProfitLossColorClass(row.original.todayPnL ?? 0)}`}>
               Today:{" "}
-              {row.original.totalShares === 0 || row.original.todayPnL == null || row.original.todayPnLPercentage == null
+              {row.original.totalShares === 0 ||
+              row.original.todayPnL == null ||
+              row.original.todayPnLPercentage == null
                 ? "—"
                 : `${formatCurrency(row.original.todayPnL)} (${formatPercentage(row.original.todayPnLPercentage)})`}
             </p>

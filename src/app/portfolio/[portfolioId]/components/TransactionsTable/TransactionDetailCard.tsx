@@ -1,3 +1,4 @@
+import { assetClassFor } from "@/lib/assetClasses";
 import { Transaction } from "@/types";
 import { formatCurrency, formatDate } from "@/utils/helpers/formatHelpers";
 
@@ -7,6 +8,7 @@ interface TransactionDetailCardProps {
 
 export const TransactionDetailCard = (props: TransactionDetailCardProps) => {
   const { transaction: data } = props;
+  const assetClass = assetClassFor(data.stockSymbol);
 
   // Calculate total value based on transaction type
   let totalValue = 0;
@@ -55,15 +57,15 @@ export const TransactionDetailCard = (props: TransactionDetailCardProps) => {
             <div className="text-sm text-slate-400">Basic Information</div>
             <div className="flex justify-between">
               <span>Stock Symbol:</span>
-              <span className="font-medium">{data.stockSymbol}</span>
+              <span className="font-medium">{assetClass.label(data.stockSymbol)}</span>
             </div>
             <div className="flex justify-between">
-              <span>Number of Shares:</span>
-              <span className="font-medium">{data.numberOfShares.toLocaleString()}</span>
+              <span>{assetClass.copy.transactionQuantity}:</span>
+              <span className="font-medium">{assetClass.quantity.format(data.numberOfShares)}</span>
             </div>
             {(data.type === "buy" || data.type === "sell") && (
               <div className="flex justify-between">
-                <span>Price per Share:</span>
+                <span>{assetClass.copy.unitPrice}:</span>
                 <span className="font-medium">{formatCurrency(data.pricePerShare)}</span>
               </div>
             )}
