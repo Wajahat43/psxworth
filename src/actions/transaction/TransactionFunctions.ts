@@ -46,12 +46,13 @@ export const createTransactionServer = withErrorHandling(async (transactionData:
   };
 
   await db.transaction(async (tx) => {
+    await tx
+      .select({ id: portfolioTable.id })
+      .from(portfolioTable)
+      .where(eq(portfolioTable.id, formattedData.portfolioId))
+      .for("update");
+
     if (isGold(formattedData.stockSymbol)) {
-      await tx
-        .select({ id: portfolioTable.id })
-        .from(portfolioTable)
-        .where(eq(portfolioTable.id, formattedData.portfolioId))
-        .for("update");
       await tx.insert(transactionTable).values(formattedData);
       await calculateStockPerformance(formattedData.portfolioId, formattedData.stockSymbol, tx);
     } else {
@@ -88,6 +89,12 @@ export const createMultipleTransactions = withErrorHandling(async (transactions:
 
   const sortedTransactions = sortTransactionsByDateAndType(validatedTransactions);
   await db.transaction(async (tx) => {
+    await tx
+      .select({ id: portfolioTable.id })
+      .from(portfolioTable)
+      .where(eq(portfolioTable.id, portfolioId))
+      .for("update");
+
     const formattedTransactions = sortedTransactions.map((t) => ({
       ...t,
       userId,
