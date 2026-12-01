@@ -76,7 +76,7 @@ export function DesktopFilters({
       {scope === "stock" && (
         <Select value={effectiveSelectedStock} onValueChange={onSelectedStockChange}>
           <SelectTrigger className="w-[140px] h-8 bg-slate-700 border-slate-600 text-gray-100 text-sm">
-            <SelectValue placeholder="Select a stock" />
+            <SelectValue placeholder="Select a holding" />
           </SelectTrigger>
           <SelectContent className="bg-slate-800 border-slate-600">
             {availableStocks.map((symbol) => (

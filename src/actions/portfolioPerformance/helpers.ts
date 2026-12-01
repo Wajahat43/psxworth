@@ -1,6 +1,9 @@
+import type { StockPrice } from "@/actions/stockPrice/interfaces/stockPriceInterfaces";
 import { StockPerformance } from "@/db/schema";
 import { StockDetailedPerformance } from "@/interfaces";
+import { assetClassFor } from "@/lib/assetClasses";
 import { BuyTransaction, DividendTransaction, SellTransaction } from "@/types";
+import { isValidPrice } from "@/utils/helpers/helpers";
 
 export const calculateDetailedPortfolioPerformance = (
   currentPrice: number,
@@ -53,6 +56,23 @@ export const calculateDetailedPortfolioPerformance = (
   };
 };
 
+export function calculateHoldingPerformance(
+  performance: StockPerformance,
+  quote: StockPrice | undefined,
+  previousClose: number | undefined
+): StockDetailedPerformance | null {
+  if (quote && isValidPrice(quote.price)) {
+    return {
+      ...calculateDetailedPortfolioPerformance(quote.price, performance, previousClose),
+      quoteDate: new Date(quote.updatedAt).toISOString().slice(0, 10),
+    };
+  }
+  if (assetClassFor(performance.stockSymbol).withoutQuote === "cost") {
+    return { ...calculateDetailedPortfolioPerformance(performance.averageCost, performance), quoteDate: null };
+  }
+  return null;
+}
+
 const calculateCommission = (amount: number, isPercentage: boolean | undefined, baseValue: number): number => {
   if (!amount) return 0;
 
@@ -85,7 +105,9 @@ export const calculateBuyPerformance = (stockData: any, transaction: BuyTransact
 };
 
 export const calculateSellPerformance = (stockData: any, transaction: SellTransaction) => {
-  const newTotalShares = stockData.totalShares - transaction.numberOfShares;
+  const remainingShares = stockData.totalShares - transaction.numberOfShares;
+  const float32Tolerance = Math.max(Math.abs(stockData.totalShares), transaction.numberOfShares) * 2 ** -23;
+  const newTotalShares = Math.abs(remainingShares) <= float32Tolerance ? 0 : remainingShares;
   const newTotalCost = newTotalShares > 0 ? stockData.averageCost * newTotalShares : 0;
   const newAverageCost = newTotalShares > 0 ? newTotalCost / newTotalShares : 0;
 

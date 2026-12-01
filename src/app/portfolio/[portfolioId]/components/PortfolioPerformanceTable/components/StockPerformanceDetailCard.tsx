@@ -57,13 +57,23 @@ export const StockPerformanceDetailCard = (props: StockPerformanceDetailCardProp
 
           <div className="space-y-2">
             <div className="text-sm text-slate-400">Current Value</div>
+            {data.quoteDate === null && (
+              <p className="text-xs text-slate-400">The quote is unavailable. The value is estimated at cost.</p>
+            )}
+            {data.quoteDate && assetClass.quoteNote && (
+              <p className="text-xs text-slate-400">
+                {assetClass.quoteNote} as of {data.quoteDate}
+              </p>
+            )}
             <div className="flex justify-between">
               <span>{assetClass.copy.currentPrice}:</span>
               <span className="font-medium">
-                {data.currentPrice.toLocaleString(undefined, {
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
-                })}
+                {data.quoteDate === null
+                  ? "—"
+                  : data.currentPrice.toLocaleString(undefined, {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}
               </span>
             </div>
             <div className="flex justify-between">

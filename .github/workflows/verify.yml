@@ -38,6 +38,9 @@ jobs:
       - name: Type check
         run: pnpm run lint:types
 
+      - name: Unit tests
+        run: pnpm exec tsx --test tests/*.test.ts
+
   build:
     name: Next.js build (dummy env)
     runs-on: ubuntu-latest

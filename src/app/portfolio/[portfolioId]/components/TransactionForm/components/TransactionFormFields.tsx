@@ -156,9 +156,11 @@ export function DateInput<TFieldValues extends FieldValues>({
 export function SharesCountInput<TFieldValues extends FieldValues>({
   field,
   label = "No. of Shares",
+  fractional = false,
 }: {
   field: ControllerRenderProps<TFieldValues, FieldName<TFieldValues>>;
   label?: string;
+  fractional?: boolean;
 }) {
   const { error } = useFormField();
   return (
@@ -171,6 +173,7 @@ export function SharesCountInput<TFieldValues extends FieldValues>({
           className="text-slate-200 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
           {...field}
           type="number"
+          step={fractional ? "any" : undefined}
           value={field.value ?? ""}
           onChange={(e) => field.onChange(e.target.value ? Number(e.target.value) : e.target.value)}
         />
@@ -198,6 +201,7 @@ export function PricePerShareInput<TFieldValues extends FieldValues>({
           className="text-slate-200 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
           type="number"
           {...field}
+          step="any"
           value={field.value ?? ""}
           onChange={(e) => field.onChange(e.target.value ? Number(e.target.value) : e.target.value)}
         />

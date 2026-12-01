@@ -35,7 +35,7 @@ export const getChartOptions = (dataPointsCount = 0, yAxisLabel = "Return %"): A
           width: 1000,
           csv: {
             filename: "performance-bar-chart",
-            headerCategory: "Stock",
+            headerCategory: "Holding",
             headerValue: "Return (%)",
             columnDelimiter: ",",
           },
@@ -86,7 +86,7 @@ export const getChartOptions = (dataPointsCount = 0, yAxisLabel = "Return %"): A
     },
     xaxis: {
       title: {
-        text: "Stock",
+        text: "Holding",
         style: { color: "#fff" },
       },
       labels: {

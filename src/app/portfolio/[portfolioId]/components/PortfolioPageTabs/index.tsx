@@ -44,6 +44,9 @@ export function PortfolioPageTabs(props: PortfolioPageTabsProps) {
   const filteredPerformance =
     portfolioPerformance?.filter((stock) => matchesHoldingsFilter(stock, holdingsFilter)) || [];
 
+  const estimatedHoldings = filteredPerformance.filter(
+    (holding) => holding.totalShares > 0 && holding.quoteDate === null
+  );
   const payoutHoldings = filteredPerformance.filter((holding) => assetClassFor(holding.stockSymbol).supportsDividends);
   const symbols = payoutHoldings.map((holding) => holding.stockSymbol);
   const symbolToShares = Object.fromEntries(
@@ -109,6 +112,16 @@ export function PortfolioPageTabs(props: PortfolioPageTabsProps) {
             />
           </div>
         </div>
+
+        {estimatedHoldings.length > 0 && (activeTab === "performance" || activeTab === "allocation") && (
+          <p className="px-3 pt-2 text-xs text-muted-foreground">
+            No quote is available for{" "}
+            {estimatedHoldings
+              .map((holding) => assetClassFor(holding.stockSymbol).label(holding.stockSymbol))
+              .join(", ")}
+            . Its value is estimated at cost.
+          </p>
+        )}
 
         <div className="mt-0 min-h-0 flex-1">
           <TabsContent
