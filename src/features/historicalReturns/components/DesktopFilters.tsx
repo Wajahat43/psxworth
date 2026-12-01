@@ -1,5 +1,6 @@
 import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { assetClassFor } from "@/lib/assetClasses";
 import { returnTypeLabels, scopeLabels } from "../shared/constants";
 import { ReturnType, Scope, DateRange } from "../shared/types";
 import { ReturnTypeTooltip } from "./ReturnTypeTooltip";
@@ -80,7 +81,7 @@ export function DesktopFilters({
           <SelectContent className="bg-slate-800 border-slate-600">
             {availableStocks.map((symbol) => (
               <SelectItem key={symbol} value={symbol} className="text-gray-100 hover:bg-slate-700">
-                {symbol}
+                {assetClassFor(symbol).label(symbol)}
               </SelectItem>
             ))}
           </SelectContent>

@@ -2,6 +2,7 @@
 
 import GradientButton from "@/components/ui/gradient-button";
 import SpinningLoader from "@/components/ui/spinning-loader";
+import type { AssetClass } from "@/lib/assetClasses";
 
 type TransactionType = "buy" | "sell" | "dividend";
 
@@ -9,9 +10,15 @@ interface TransactionSubmitButtonProps {
   transactionType: TransactionType;
   isPending: boolean;
   isEditFlow: boolean;
+  assetClass: AssetClass;
 }
 
-export function TransactionSubmitButton({ transactionType, isPending, isEditFlow }: TransactionSubmitButtonProps) {
+export function TransactionSubmitButton({
+  transactionType,
+  isPending,
+  isEditFlow,
+  assetClass,
+}: TransactionSubmitButtonProps) {
   const getButtonConfig = () => {
     if (isEditFlow) {
       return {
@@ -22,11 +29,11 @@ export function TransactionSubmitButton({ transactionType, isPending, isEditFlow
     switch (transactionType) {
       case "buy":
         return {
-          text: "Buy Shares",
+          text: assetClass.copy.buy,
         };
       case "sell":
         return {
-          text: "Sell Shares",
+          text: assetClass.copy.sell,
         };
       case "dividend":
         return {

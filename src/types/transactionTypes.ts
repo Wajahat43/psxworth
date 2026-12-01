@@ -1,6 +1,6 @@
+import { assetClassFor, isPortfolioSymbol } from "@/lib/assetClasses";
 import { LocalDate, coerceLocalDateSchema } from "@/types/localDate";
 import { MAXIMUM_NUMBER_VALUE } from "@/utils/constants/constants";
-import { STOCKS_INFO } from "@/utils/constants/stockSymbols";
 import { createPositiveNumberSchema } from "@/utils/helpers/zodHelpers";
 import { z } from "zod";
 
@@ -15,7 +15,7 @@ const baseTransactionSchema = z.object({
       message: "Stock symbol is required",
     })
     .transform((val) => val.toUpperCase())
-    .refine((val) => STOCKS_INFO.some((stock) => stock.symbol === val), {
+    .refine(isPortfolioSymbol, {
       message: "Invalid stock symbol",
     }),
   commissionAndTaxes: z.coerce.number().max(MAXIMUM_NUMBER_VALUE).optional(),
@@ -29,7 +29,6 @@ const baseTransactionSchema = z.object({
   numberOfShares: createPositiveNumberSchema({
     fieldName: "Number of shares",
     max: MAXIMUM_NUMBER_VALUE,
-    min: 1,
   }),
 });
 
@@ -63,12 +62,26 @@ export const dividendTransactionSchema = baseTransactionSchema.extend({
   }),
 });
 
-// Combined transaction schema as a discriminated union
-export const transactionSchema = z.discriminatedUnion("type", [
-  buyTransactionSchema,
-  sellTransactionSchema,
-  dividendTransactionSchema,
-]);
+export const transactionSchema = z
+  .discriminatedUnion("type", [buyTransactionSchema, sellTransactionSchema, dividendTransactionSchema])
+  .superRefine((transaction, ctx) => {
+    const assetClass = assetClassFor(transaction.stockSymbol);
+    if (transaction.type === "dividend" && !assetClass.supportsDividends) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["type"],
+        message: `${assetClass.name(transaction.stockSymbol)} does not pay dividends`,
+      });
+    }
+    if (transaction.numberOfShares < assetClass.quantity.min) {
+      ctx.addIssue({ code: "custom", path: ["numberOfShares"], message: assetClass.quantity.minMessage });
+    }
+  });
+
+export const importTransactionSchema = transactionSchema.refine(
+  ({ stockSymbol }) => assetClassFor(stockSymbol).importable,
+  { path: ["stockSymbol"], message: "This holding cannot be imported" }
+);
 
 // Types
 export type BuyTransactionSchemaType = z.infer<typeof buyTransactionSchema>;

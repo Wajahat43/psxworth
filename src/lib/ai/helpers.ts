@@ -1,5 +1,6 @@
-import { toLocalDate } from "@/types/localDate";
+import { assetClassFor } from "@/lib/assetClasses";
 import { TransactionSchemaType } from "@/types";
+import { toLocalDate } from "@/types/localDate";
 
 // AI transaction interface with shortened field names (to reduce token usage)
 // Field mappings: t->transactionType, d->transactionDate, s->stockSymbol,
@@ -29,8 +30,11 @@ const isValidType = (t: string | null): t is ValidTransactionType => {
   return VALID_TRANSACTION_TYPES.includes(normalized as ValidTransactionType);
 };
 
+const isImportableRow = (item: AITransaction) =>
+  isValidType(item.t) && (!item.s || assetClassFor(item.s.trim().toUpperCase()).importable);
+
 export const parseTransactionsAIResponse = (aiResponse: AITransaction[]): Partial<TransactionSchemaType>[] => {
-  return aiResponse.filter((item) => isValidType(item.t)).map((item) => {
+  return aiResponse.filter(isImportableRow).map((item) => {
     const transaction: Partial<TransactionSchemaType> = {};
 
     // Map: t -> type (safe — isValidType guard already confirmed this is valid)

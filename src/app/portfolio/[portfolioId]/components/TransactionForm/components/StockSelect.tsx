@@ -5,9 +5,8 @@ import { Button } from "@/components/ui/button";
 import { FormControl, FormItem, useFormField } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { ASSET_OPTIONS, type AssetOption, assetClassFor } from "@/lib/assetClasses";
 import { cn } from "@/lib/utils";
-import { StockInfo } from "@/types";
-import { STOCKS_INFO } from "@/utils/constants/stockSymbols";
 import { ChevronsUpDown, Check, Search } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
@@ -15,16 +14,22 @@ import { ControllerRenderProps, FieldValues, Path, useFormContext } from "react-
 
 interface StockSelectProps<TFieldValues extends FieldValues> {
   field: ControllerRenderProps<TFieldValues, Path<TFieldValues>>;
+  dividendPayingOnly?: boolean;
 }
 
-export function StockSelect<TFieldValues extends FieldValues>({ field }: StockSelectProps<TFieldValues>) {
+export function StockSelect<TFieldValues extends FieldValues>({
+  field,
+  dividendPayingOnly = false,
+}: StockSelectProps<TFieldValues>) {
   "use no memo";
   const { error } = useFormField();
   const { clearErrors } = useFormContext<TFieldValues>();
 
   const [open, setOpen] = useState(false);
   const [searchValue, setSearchValue] = useState("");
-  const stocksInfo = STOCKS_INFO;
+  const stocksInfo = dividendPayingOnly
+    ? ASSET_OPTIONS.filter((option) => assetClassFor(option.symbol).supportsDividends)
+    : ASSET_OPTIONS;
   const filteredStocks = !searchValue
     ? stocksInfo
     : stocksInfo.filter(
@@ -43,7 +48,7 @@ export function StockSelect<TFieldValues extends FieldValues>({ field }: StockSe
     setSearchValue("");
   };
 
-  const renderStockItem = (stock: StockInfo) => {
+  const renderStockItem = (stock: AssetOption) => {
     const isSelected = stock.symbol === field.value;
 
     return (

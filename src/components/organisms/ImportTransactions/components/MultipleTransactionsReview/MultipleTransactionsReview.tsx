@@ -1,6 +1,6 @@
 import { TransactionPreviewCard } from "@/components/molecules/TransactionPreviewCard/TransactionPreviewCard";
 import { Button } from "@/components/ui/button";
-import { transactionSchema, TransactionSchemaType } from "@/types";
+import { importTransactionSchema, TransactionSchemaType } from "@/types";
 import { useTransactions } from "@/utils/hooks/useTransactionData";
 import { CheckCircle, ArrowLeft, Loader2, Database, FileX } from "lucide-react";
 import { useParams } from "next/navigation";
@@ -42,7 +42,7 @@ export function MultipleTransactionsReview({ transactions, onPrevious, onClose }
   const { createTransaction, createMultipleTransactions } = useTransactions(portfolioId);
 
   const validateTransaction = (transaction: TransactionSchemaType) => {
-    const result = transactionSchema.safeParse(transaction);
+    const result = importTransactionSchema.safeParse(transaction);
     if (result.success) {
       return { isValid: true, missingFields: [] };
     }

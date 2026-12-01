@@ -2,6 +2,7 @@
 
 import { AllocationPerformanceHeader, AllocationPerformanceChart, type ScatterPoint } from "@/components/molecules";
 import { StockDetailedPerformance } from "@/interfaces";
+import { assetClassFor } from "@/lib/assetClasses";
 import { StockInfo } from "@/types";
 import { STOCKS_INFO } from "@/utils/constants/stockSymbols";
 import { useMemo, useState } from "react";
@@ -30,7 +31,7 @@ export const AllocationPerformance = ({ stocks, stocksInfo = STOCKS_INFO }: Allo
     if (viewMode === "stocks") {
       return stocks
         .map((s) => ({
-          name: s.stockSymbol,
+          name: assetClassFor(s.stockSymbol).label(s.stockSymbol),
           x: (s.currentValue / totalValue) * 100,
           y: getReturnPct(s),
         }))
@@ -40,9 +41,9 @@ export const AllocationPerformance = ({ stocks, stocksInfo = STOCKS_INFO }: Allo
     const bySector = new Map<string, { valueSum: number; weightedReturnSum: number }>();
 
     for (const s of stocks) {
-      const info = stocksInfo.find((i) => i.symbol === s.stockSymbol);
-      if (!info) continue;
-      const sector = info.sectorName || "Unknown";
+      const sectorName = assetClassFor(s.stockSymbol).sectorName(s.stockSymbol, stocksInfo);
+      if (sectorName === undefined) continue;
+      const sector = sectorName || "Unknown";
       const value = s.currentValue || 0;
       const ret = getReturnPct(s) || 0;
 

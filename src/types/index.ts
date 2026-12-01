@@ -15,6 +15,7 @@ export type {
 
 export {
   transactionSchema,
+  importTransactionSchema,
   buyTransactionSchema,
   sellTransactionSchema,
   dividendTransactionSchema,
