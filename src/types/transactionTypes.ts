@@ -73,7 +73,7 @@ export const transactionSchema = z
         message: `${assetClass.name(transaction.stockSymbol)} does not pay dividends`,
       });
     }
-    if (Math.fround(transaction.numberOfShares) <= 0 || transaction.numberOfShares < assetClass.quantity.min) {
+    if (transaction.numberOfShares <= 0 || transaction.numberOfShares < assetClass.quantity.min) {
       ctx.addIssue({ code: "custom", path: ["numberOfShares"], message: assetClass.quantity.minMessage });
     }
   });

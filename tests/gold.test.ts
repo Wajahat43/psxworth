@@ -67,11 +67,11 @@ test("gold is valued at the latest quote, and at cost when no quote exists", () 
   assert.equal(calculateSectorAllocation([unquoted], [], filters).data[0].sectorName, "Gold");
 });
 
-test("a full sale clears float32 rounding residue", () => {
+test("a full sale clears floating-point rounding residue", () => {
   const sell = transactionSchema.parse({ ...trade, type: "sell", numberOfShares: 0.3 });
   assert.ok(sell.type === "sell");
-  const position = { ...emptyPerformance, totalShares: Math.fround(0.1) + Math.fround(0.2), averageCost: 400_000 };
-  const sold = calculateSellPerformance(position, { ...sell, id: 1, numberOfShares: Math.fround(0.3) });
+  const position = { ...emptyPerformance, totalShares: 0.1 + 0.2, averageCost: 400_000 };
+  const sold = calculateSellPerformance(position, { ...sell, id: 1, numberOfShares: 0.3 });
   assert.equal(sold.totalShares, 0);
   assert.equal(sold.totalCost, 0);
 });

@@ -8,6 +8,13 @@
       "when": 1771755807023,
       "tag": "0000_smart_rhodey",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796163658630,
+      "tag": "0001_numeric_quantities",
+      "breakpoints": true
     }
   ]
 }
