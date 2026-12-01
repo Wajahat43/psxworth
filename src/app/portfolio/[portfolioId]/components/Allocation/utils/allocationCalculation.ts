@@ -1,3 +1,4 @@
+import { isGold, portfolioSymbolLabel } from "@/utils/constants/gold";
 import { StockDetailedPerformance } from "@/interfaces";
 import { StockInfo } from "@/types";
 import { AggregatedEtfCash, AllocationFilters, EtfDetailsWithPrice, SectorAllocation } from "./types";
@@ -11,10 +12,11 @@ export function calculateSectorAllocation(
 
   stocks.forEach((stock) => {
     const stockInfo = stocksInfo.find((info) => info.symbol === stock.stockSymbol);
-    if (!stockInfo) return;
+    const gold = isGold(stock.stockSymbol);
+    if (!stockInfo && !gold) return;
+    const sectorName = gold ? "Gold" : stockInfo!.sectorName;
 
     const amount = filters.view === "value" ? stock.currentValue : stock.totalCost;
-    const sectorName = stockInfo.sectorName;
 
     if (!sectorMap.has(sectorName)) {
       sectorMap.set(sectorName, {
@@ -52,7 +54,7 @@ export function calculateStockAllocation(stocks: StockDetailedPerformance[], fil
     .map((stock) => {
       const amount = filters.view === "value" ? stock.currentValue : stock.totalCost;
       return {
-        name: stock.stockSymbol,
+        name: portfolioSymbolLabel(stock.stockSymbol),
         totalAmount: amount,
         percentage: totalAmount > 0 ? (amount / totalAmount) * 100 : 0,
       };

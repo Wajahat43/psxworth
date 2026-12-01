@@ -23,10 +23,12 @@ export function TransactionTypeSelector<TFieldValues extends FieldValues>({
   setValue,
   watch,
   isEditing = false,
+  allowDividend = true,
 }: {
   setValue: UseFormSetValue<TFieldValues>;
   watch: UseFormWatch<TFieldValues>;
   isEditing?: boolean;
+  allowDividend?: boolean;
 }) {
   "use no memo";
   const transactionType = watch("type" as Path<TFieldValues>) as "buy" | "sell" | "dividend";
@@ -46,7 +48,7 @@ export function TransactionTypeSelector<TFieldValues extends FieldValues>({
 
   return (
     <div className="bg-muted/50 rounded-lg mb-2 mt-2 border border-border/50">
-      <div className="grid grid-cols-3 gap-1 relative">
+      <div className={cn("grid gap-1 relative", allowDividend ? "grid-cols-3" : "grid-cols-2")}>
         <button
           type="button"
           onClick={() => setValue("type" as Path<TFieldValues>, "buy" as any)}
@@ -75,20 +77,22 @@ export function TransactionTypeSelector<TFieldValues extends FieldValues>({
           {transactionType === "sell" && getLayoutAnimationContainer()}
           <span className="relative z-10 flex items-center justify-center gap-2">Sell</span>
         </button>
-        <button
-          type="button"
-          onClick={() => setValue("type" as Path<TFieldValues>, "dividend" as any)}
-          className={cn(
-            "relative px-3 py-2 rounded-md text-sm font-medium transition-all duration-200",
-            transactionType === "dividend"
-              ? "text-foreground"
-              : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
-          )}
-          disabled={isEditing}
-        >
-          {transactionType === "dividend" && getLayoutAnimationContainer()}
-          <span className="relative z-10 flex items-center justify-center gap-2">Dividend</span>
-        </button>
+        {allowDividend && (
+          <button
+            type="button"
+            onClick={() => setValue("type" as Path<TFieldValues>, "dividend" as any)}
+            className={cn(
+              "relative px-3 py-2 rounded-md text-sm font-medium transition-all duration-200",
+              transactionType === "dividend"
+                ? "text-foreground"
+                : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+            )}
+            disabled={isEditing}
+          >
+            {transactionType === "dividend" && getLayoutAnimationContainer()}
+            <span className="relative z-10 flex items-center justify-center gap-2">Dividend</span>
+          </button>
+        )}
       </div>
     </div>
   );
@@ -151,20 +155,24 @@ export function DateInput<TFieldValues extends FieldValues>({
 // Number of Shares Input Component
 export function SharesCountInput<TFieldValues extends FieldValues>({
   field,
+  gold = false,
 }: {
   field: ControllerRenderProps<TFieldValues, FieldName<TFieldValues>>;
+  gold?: boolean;
 }) {
   const { error } = useFormField();
+  const label = gold ? "Weight (tola)" : "No. of Shares";
   return (
     <FormItem>
       <FormControl>
         <FloatingLabelInput
-          label={error ? `No. of Shares - ${error.message}` : "No. of Shares"}
+          label={error ? `${label} - ${error.message}` : label}
           isError={!!error}
           variant="filled"
           className="text-slate-200 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
           {...field}
           type="number"
+          step={gold ? "any" : undefined}
           value={field.value ?? ""}
           onChange={(e) => field.onChange(e.target.value ? Number(e.target.value) : e.target.value)}
         />
@@ -176,20 +184,24 @@ export function SharesCountInput<TFieldValues extends FieldValues>({
 // Price Per Share Input Component
 export function PricePerShareInput<TFieldValues extends FieldValues>({
   field,
+  gold = false,
 }: {
   field: ControllerRenderProps<TFieldValues, FieldName<TFieldValues>>;
+  gold?: boolean;
 }) {
   const { error } = useFormField();
+  const label = gold ? "Price (PKR per tola)" : "Price Per Share (PKR)";
   return (
     <FormItem>
       <FormControl>
         <FloatingLabelInput
-          label={error ? `Price Per Share (PKR) - ${error.message}` : "Price Per Share (PKR)"}
+          label={error ? `${label} - ${error.message}` : label}
           isError={!!error}
           variant="filled"
           className="text-slate-200 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
           type="number"
           {...field}
+          step={gold ? "any" : undefined}
           value={field.value ?? ""}
           onChange={(e) => field.onChange(e.target.value ? Number(e.target.value) : e.target.value)}
         />

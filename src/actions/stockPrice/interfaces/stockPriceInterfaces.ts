@@ -2,6 +2,7 @@ export interface StockPrice {
   price: number;
   symbol: string;
   updatedAt: Date;
+  previousClose?: number;
 }
 
 export interface StockPrices {

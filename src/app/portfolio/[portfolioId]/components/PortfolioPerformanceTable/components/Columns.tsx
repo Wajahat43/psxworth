@@ -1,5 +1,6 @@
 "use client";
 
+import { formatGoldWeight, isGold, portfolioSymbolLabel } from "@/utils/constants/gold";
 import { TableHeaderCell } from "@/components/ui/table";
 import { StockDetailedPerformance } from "@/interfaces";
 import { formatCurrency, formatPercentage, formatValueWithPercentage } from "@/utils/helpers/formatHelpers";
@@ -30,10 +31,14 @@ export const portfolioPerformanceTableDesktopColumns: ColumnDef<StockDetailedPer
             />
           </div>
           <div className="flex flex-col gap-1 ">
-            <p className="font-medium">{row.original.stockSymbol}</p>
+            <p className="font-medium">{portfolioSymbolLabel(row.original.stockSymbol)}</p>
             <div>
               <p className="text-xs">
-                {row.original.totalShares} x {formatCurrency(row.original.averageCost)}
+                {isGold(row.original.stockSymbol)
+                  ? formatGoldWeight(row.original.totalShares)
+                  : row.original.totalShares}{" "}
+                × {formatCurrency(row.original.averageCost)}
+                {isGold(row.original.stockSymbol) ? " PKR/tola" : ""}
               </p>
             </div>
           </div>
@@ -44,7 +49,18 @@ export const portfolioPerformanceTableDesktopColumns: ColumnDef<StockDetailedPer
   {
     accessorKey: "currentPrice",
     header: ({ column }) => <TableHeaderCell column={column} heading="Current Price" />,
-    cell: ({ row }) => formatCurrency(row.getValue("currentPrice")),
+    cell: ({ row }) => {
+      const price = formatCurrency(row.original.currentPrice);
+      if (!isGold(row.original.stockSymbol)) return price;
+      return row.original.goldPriceDate ? (
+        <div>
+          {price} PKR/tola
+          <div className="text-xs text-muted-foreground">{row.original.goldPriceDate}</div>
+        </div>
+      ) : (
+        "—"
+      );
+    },
   },
 
   {
@@ -106,6 +122,7 @@ export const portfolioPerformanceTableDesktopColumns: ColumnDef<StockDetailedPer
     accessorKey: "totalDividends",
     header: ({ column }) => <TableHeaderCell column={column} heading="Total Dividends" />,
     cell: ({ row }) => {
+      if (isGold(row.original.stockSymbol)) return "—";
       const value = row.getValue("totalDividends") as number;
       const colorClass = getProfitLossColorClass(value);
 
@@ -143,10 +160,14 @@ export const portfolioPerformanceTableMobileColumns: ColumnDef<StockDetailedPerf
             />
           </div>
           <div className="flex flex-col gap-1 ">
-            <p className="font-medium">{row.original.stockSymbol}</p>
+            <p className="font-medium">{portfolioSymbolLabel(row.original.stockSymbol)}</p>
             <div>
               <p className="text-xs">
-                {formatCurrency(row.original.totalShares)} x {formatCurrency(row.original.averageCost)}
+                {isGold(row.original.stockSymbol)
+                  ? formatGoldWeight(row.original.totalShares)
+                  : formatCurrency(row.original.totalShares)}{" "}
+                × {formatCurrency(row.original.averageCost)}
+                {isGold(row.original.stockSymbol) ? " PKR/tola" : ""}
               </p>
             </div>
           </div>
@@ -166,7 +187,10 @@ export const portfolioPerformanceTableMobileColumns: ColumnDef<StockDetailedPerf
           <p className="font-medium">
             {formatCurrency(row.original.currentValue)}{" "}
             <span className="text-xs text-gray-500">
-              ({row.original.totalShares} × {formatCurrency(row.original.currentPrice)})
+              {isGold(row.original.stockSymbol)
+                ? row.original.goldPriceDate &&
+                  `${formatCurrency(row.original.currentPrice)} PKR/tola · ${row.original.goldPriceDate}`
+                : `(${row.original.totalShares} × ${formatCurrency(row.original.currentPrice)})`}
             </span>
           </p>
           <div>
@@ -177,7 +201,9 @@ export const portfolioPerformanceTableMobileColumns: ColumnDef<StockDetailedPerf
           <div>
             <p className={`text-xs ${getProfitLossColorClass(row.original.todayPnL ?? 0)}`}>
               Today:{" "}
-              {row.original.totalShares === 0 || row.original.todayPnL == null || row.original.todayPnLPercentage == null
+              {row.original.totalShares === 0 ||
+              row.original.todayPnL == null ||
+              row.original.todayPnLPercentage == null
                 ? "—"
                 : `${formatCurrency(row.original.todayPnL)} (${formatPercentage(row.original.todayPnLPercentage)})`}
             </p>

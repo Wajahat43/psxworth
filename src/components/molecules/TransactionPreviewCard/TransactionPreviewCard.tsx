@@ -1,3 +1,4 @@
+import { stockTransactionSchema } from "@/types/transactionTypes";
 import {
   Tooltip,
   TooltipContent,
@@ -6,7 +7,7 @@ import {
 } from "@/components/animate-ui/components/animate/tooltip";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { transactionSchema, TransactionSchemaType } from "@/types";
+import { TransactionSchemaType } from "@/types";
 import { toLocalDate } from "@/types/localDate";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Edit3, Check, Plus, Loader2, CheckCircle, AlertCircle, Trash2 } from "lucide-react";
@@ -49,7 +50,7 @@ export function TransactionPreviewCard({
   }
 
   const hookForm = useForm<TransactionSchemaType>({
-    resolver: zodResolver(transactionSchema),
+    resolver: zodResolver(stockTransactionSchema),
     defaultValues: defaultValue,
     mode: "onBlur",
   });
@@ -57,7 +58,7 @@ export function TransactionPreviewCard({
   const { control, watch } = hookForm;
 
   const watchedTransaction = watch();
-  const validationResult = transactionSchema.safeParse(watchedTransaction);
+  const validationResult = stockTransactionSchema.safeParse(watchedTransaction);
 
   /**
    * Give the updated transaction to the parent component. It can then use this for example, for checking

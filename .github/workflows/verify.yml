@@ -38,6 +38,9 @@ jobs:
       - name: Type check
         run: pnpm run lint:types
 
+      - name: Gold portfolio tests
+        run: pnpm exec tsx --test tests/gold.test.ts
+
   build:
     name: Next.js build (dummy env)
     runs-on: ubuntu-latest

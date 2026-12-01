@@ -2,8 +2,11 @@
 
 import { getPostHogServer } from "@/app/posthog-server";
 import { db } from "@/db";
-import { stockPerformanceTable, transactionTable } from "@/db/schema";
+import { portfolioTable, StockPerformance, stockPerformanceTable, transactionTable } from "@/db/schema";
+import { StockDetailedPerformance } from "@/interfaces";
 import { rateLimiters } from "@/lib/rateLimit";
+import { isGold } from "@/utils/constants/gold";
+import { StockPrices, StockPreviousCloses } from "../stockPrice/interfaces/stockPriceInterfaces";
 import { ServerFunctionResponse, Transaction } from "@/types";
 import { PORTFOLIO_RECALCULATED } from "@/utils/posthog/events";
 import { captureException } from "@/utils/posthog/helpers";
@@ -18,6 +21,7 @@ import {
   calculateBuyPerformance,
   calculateDetailedPortfolioPerformance,
   calculateDividendPerformance,
+  calculateGoldPerformance,
   calculateSellPerformance,
 } from "./helpers";
 
@@ -73,6 +77,9 @@ export const updateMultiplePerformances = async (
   tx: any
 ): Promise<ServerFunctionResponse> => {
   const loggedInUserId = await requireAuth();
+  if (transactions.length === 0) {
+    return { status: 200, success: true, message: "No performances to update" };
+  }
   await withPortfolioOwnership(transactions[0].portfolioId, loggedInUserId);
 
   const transactionsByStock: { [key: string]: Transaction[] } = transactions.reduce(
@@ -140,29 +147,22 @@ export const updateMultiplePerformances = async (
  * @returns A ServerFunctionResponse object with the updated performance data.
  */
 
-export const calculateStockPerformance = withErrorHandling(
-  async (portfolioId: number, stockSymbol: string, tx: any) => {
-    const userId = await requireAuth();
-    await withPortfolioOwnership(portfolioId, userId);
+export async function calculateStockPerformance(portfolioId: number, stockSymbol: string, tx: any) {
+  const userId = await requireAuth();
+  await withPortfolioOwnership(portfolioId, userId);
 
-    const txOrDb = tx || db;
-    const allTransactions = await txOrDb
-      .select()
-      .from(transactionTable)
-      .where(and(eq(transactionTable.portfolioId, portfolioId), eq(transactionTable.stockSymbol, stockSymbol)))
-      .orderBy(asc(transactionTable.transactionDate), asc(transactionTable.type));
+  const allTransactions = await tx
+    .select()
+    .from(transactionTable)
+    .where(and(eq(transactionTable.portfolioId, portfolioId), eq(transactionTable.stockSymbol, stockSymbol)))
+    .orderBy(asc(transactionTable.transactionDate), asc(transactionTable.type), asc(transactionTable.id));
 
-    await txOrDb
-      .delete(stockPerformanceTable)
-      .where(
-        and(eq(stockPerformanceTable.portfolioId, portfolioId), eq(stockPerformanceTable.stockSymbol, stockSymbol))
-      );
+  await tx
+    .delete(stockPerformanceTable)
+    .where(and(eq(stockPerformanceTable.portfolioId, portfolioId), eq(stockPerformanceTable.stockSymbol, stockSymbol)));
 
-    await updateMultiplePerformances(allTransactions, tx);
-
-    updateTag(`portfolio-${portfolioId}-performance`);
-  }
-);
+  await updateMultiplePerformances(allTransactions, tx);
+}
 
 /**
  * Fetches the performance of a stock.
@@ -232,16 +232,17 @@ export const getDetailedPortfolioPerformance = withErrorHandling(async (portfoli
     );
   }
 
-  const stockPrices = pricesResponse.data;
-  const stockPreviousCloses = previousCloseResponse.data;
-  const detailedPerformanceData: any = [];
+  const stockPrices: StockPrices = pricesResponse.data;
+  const stockPreviousCloses: StockPreviousCloses = previousCloseResponse.data;
+  const detailedPerformanceData: StockDetailedPerformance[] = [];
 
-  performanceData?.forEach((stock: any) => {
-    const stockPrice = stockPrices[stock.stockSymbol]?.price;
-    if (stockPrice) {
-      const previousClose = stockPreviousCloses[stock.stockSymbol]?.previousClose;
-      const stockDetailedPerformance = calculateDetailedPortfolioPerformance(stockPrice, stock, previousClose);
-      detailedPerformanceData.push({ ...stockDetailedPerformance });
+  performanceData?.forEach((stock: StockPerformance) => {
+    const quote = stockPrices[stock.stockSymbol];
+    const previousClose = stockPreviousCloses[stock.stockSymbol]?.previousClose;
+    if (isGold(stock.stockSymbol)) {
+      detailedPerformanceData.push(calculateGoldPerformance(stock, quote));
+    } else if (quote?.price) {
+      detailedPerformanceData.push(calculateDetailedPortfolioPerformance(quote.price, stock, previousClose));
     }
   });
 
@@ -272,6 +273,11 @@ export const recalculatePortfolioPerformance = withErrorHandling(async (portfoli
   // 2-4. Run all DB mutations inside a single transaction if one isn't provided
   if (tx) {
     // Use the provided transaction
+    await tx
+      .select({ id: portfolioTable.id })
+      .from(portfolioTable)
+      .where(eq(portfolioTable.id, portfolioId))
+      .for("update");
     const allTransactions = await tx
       .select()
       .from(transactionTable)
@@ -283,6 +289,11 @@ export const recalculatePortfolioPerformance = withErrorHandling(async (portfoli
   } else {
     await db.transaction(async (trxOriginal) => {
       const trx = trxOriginal as any;
+      await trx
+        .select({ id: portfolioTable.id })
+        .from(portfolioTable)
+        .where(eq(portfolioTable.id, portfolioId))
+        .for("update");
       const allTransactions = await trx
         .select()
         .from(transactionTable)

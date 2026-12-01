@@ -1,0 +1,83 @@
+import {
+  calculateBuyPerformance,
+  calculateGoldPerformance,
+  calculateSellPerformance,
+} from "@/actions/portfolioPerformance/helpers";
+import { calculateSectorAllocation } from "@/app/portfolio/[portfolioId]/components/Allocation/utils/allocationCalculation";
+import type { StockPerformance } from "@/db/schema";
+import { stockTransactionSchema, transactionSchema } from "@/types/transactionTypes";
+import { GOLD_SYMBOL } from "@/utils/constants/gold";
+import { exportTransactionsToCSV } from "@/utils/helpers/exportTransactionsHelpers";
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+const trade = {
+  type: "buy",
+  portfolioId: 1,
+  transactionDate: "2026-12-01",
+  stockSymbol: GOLD_SYMBOL,
+  numberOfShares: 0.125,
+  pricePerShare: 400_000.5,
+  isCommissionPercentage: false,
+} as const;
+
+const emptyPerformance: StockPerformance = {
+  id: 1,
+  userId: "user",
+  portfolioId: trade.portfolioId,
+  stockSymbol: GOLD_SYMBOL,
+  averageCost: 0,
+  totalShares: 0,
+  totalCost: 0,
+  totalDividends: 0,
+  realizedProfit: 0,
+  commissionAndTaxes: 0,
+  totalInflow: 0,
+  totalOutflow: 0,
+  createdAt: new Date(),
+  updatedAt: new Date(),
+};
+
+test("only gold accepts fractional quantities, and gold rejects dividends and bulk import", () => {
+  assert.equal(transactionSchema.parse({ ...trade, stockSymbol: " xau " }).stockSymbol, GOLD_SYMBOL);
+  assert.equal(transactionSchema.safeParse({ ...trade, type: "dividend", dividendPerShare: 10 }).success, false);
+  assert.equal(transactionSchema.safeParse({ ...trade, stockSymbol: "OGDC" }).success, false);
+  assert.equal(stockTransactionSchema.safeParse(trade).success, false);
+});
+
+test("gold is valued at the latest quote, and at cost when no quote exists", () => {
+  const buy = transactionSchema.parse(trade);
+  assert.ok(buy.type === "buy");
+  const position = { ...emptyPerformance, ...calculateBuyPerformance(emptyPerformance, { ...buy, id: 1 }) };
+
+  const quoted = calculateGoldPerformance(position, {
+    symbol: GOLD_SYMBOL,
+    price: 420_000,
+    previousClose: 410_000,
+    updatedAt: new Date("2026-12-01T00:00:00Z"),
+  });
+  assert.equal(quoted.currentValue, 52_500);
+  assert.equal(quoted.todayPnL, 1_250);
+
+  const unquoted = calculateGoldPerformance(position);
+  assert.equal(unquoted.currentValue, position.totalCost);
+  assert.equal(unquoted.todayPnL, null);
+  const filters = { view: "value", viewMode: "stocks", etfExpanded: false } as const;
+  assert.equal(calculateSectorAllocation([unquoted], [], filters).data[0].sectorName, "Gold");
+});
+
+test("a full sale clears float32 rounding residue", () => {
+  const sell = transactionSchema.parse({ ...trade, type: "sell", numberOfShares: 0.3 });
+  assert.ok(sell.type === "sell");
+  const position = { ...emptyPerformance, totalShares: Math.fround(0.1) + Math.fround(0.2), averageCost: 400_000 };
+  const sold = calculateSellPerformance(position, { ...sell, id: 1, numberOfShares: Math.fround(0.3) });
+  assert.equal(sold.totalShares, 0);
+  assert.equal(sold.totalCost, 0);
+});
+
+test("CSV export keeps the old columns unless the portfolio holds gold", () => {
+  const gold = { ...transactionSchema.parse(trade), id: 1 };
+  const stock = { ...transactionSchema.parse({ ...trade, stockSymbol: "OGDC", numberOfShares: 4 }), id: 2 };
+  assert.match(exportTransactionsToCSV([gold, stock], { currencyFormat: "raw" }), /"XAU","0.125","tola","400000.5"/);
+  assert.match(exportTransactionsToCSV([stock]), /"Number of Shares","Price per Share"/);
+});

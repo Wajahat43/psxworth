@@ -1,5 +1,6 @@
 "use client";
 
+import { formatGoldWeight, isGold, isValidGoldPrice, portfolioSymbolLabel } from "@/utils/constants/gold";
 import { TableHeaderCell } from "@/components/ui/table";
 import { Transaction } from "@/types";
 import { formatCurrency, formatDate } from "@/utils/helpers/formatHelpers";
@@ -23,7 +24,7 @@ export const getChangeSinceTransactionPct = (
   }
 
   const currentPrice = pricesBySymbol[transaction.stockSymbol];
-  if (currentPrice === undefined) {
+  if (currentPrice === undefined || (isGold(transaction.stockSymbol) && !isValidGoldPrice(currentPrice))) {
     return null;
   }
 
@@ -93,16 +94,22 @@ export const getTransactionsTableDesktopColumns = (
   {
     accessorKey: "stockSymbol",
     enableHiding: false,
-    header: ({ column }) => <TableHeaderCell column={column} heading="Stock" />,
+    header: ({ column }) => <TableHeaderCell column={column} heading="Symbol" />,
     cell: ({ row }) => {
-      return <div className="font-medium">{row.getValue("stockSymbol")}</div>;
+      return <div className="font-medium">{portfolioSymbolLabel(row.original.stockSymbol)}</div>;
     },
   },
   {
     accessorKey: "numberOfShares",
-    header: ({ column }) => <TableHeaderCell column={column} heading="Shares" />,
+    header: ({ column }) => <TableHeaderCell column={column} heading="Quantity" />,
     cell: ({ row }) => {
-      return <div className="font-medium">{(row.getValue("numberOfShares") as number).toLocaleString()}</div>;
+      return (
+        <div className="font-medium">
+          {isGold(row.original.stockSymbol)
+            ? formatGoldWeight(row.original.numberOfShares)
+            : row.original.numberOfShares.toLocaleString()}
+        </div>
+      );
     },
   },
   {
@@ -111,7 +118,12 @@ export const getTransactionsTableDesktopColumns = (
     cell: ({ row }) => {
       const transaction = row.original;
       if (transaction.type === "buy" || transaction.type === "sell") {
-        return <div>{formatCurrency(transaction.pricePerShare)}</div>;
+        return (
+          <div>
+            {formatCurrency(transaction.pricePerShare)}
+            {isGold(transaction.stockSymbol) ? " PKR/tola" : ""}
+          </div>
+        );
       } else if (transaction.type === "dividend") {
         return <div>{formatCurrency(transaction.dividendPerShare)}</div>;
       }
@@ -185,7 +197,7 @@ export const getTransactionsTableMobileColumns = (): ColumnDef<Transaction>[] =>
           </div>
           <div className="flex flex-col gap-1">
             <div className="font-bold flex gap-2 items-center">
-              <span>{row.original.stockSymbol} - </span>
+              <span>{portfolioSymbolLabel(row.original.stockSymbol)} - </span>
               <span
                 className={twMerge(
                   "capitalize",
@@ -224,9 +236,16 @@ export const getTransactionsTableMobileColumns = (): ColumnDef<Transaction>[] =>
           <div className="flex flex-col gap-1">
             <div className="font-semibold">Total: {formatCurrency(totalValue)}</div>
             <div className="flex gap-0 items-center text-gray-400">
-              <span>{transaction.numberOfShares.toLocaleString()}</span>
+              <span>
+                {isGold(transaction.stockSymbol)
+                  ? formatGoldWeight(transaction.numberOfShares)
+                  : transaction.numberOfShares.toLocaleString()}
+              </span>
               <span>@</span>
-              <span>{formatCurrency(priceValue)}</span>
+              <span>
+                {formatCurrency(priceValue)}
+                {isGold(transaction.stockSymbol) ? " PKR/tola" : ""}
+              </span>
             </div>
           </div>
           <div className="flex justify-center w-fit">

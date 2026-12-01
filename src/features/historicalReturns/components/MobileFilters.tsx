@@ -1,5 +1,6 @@
 "use client";
 
+import { portfolioSymbolLabel } from "@/utils/constants/gold";
 import { FiltersDrawer } from "@/components/molecules/FiltersDrawer";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -91,12 +92,12 @@ export function MobileFilters({
         {scope === "stock" && (
           <Select value={effectiveSelectedStock} onValueChange={onSelectedStockChange}>
             <SelectTrigger className="w-full bg-slate-700 border-slate-600 text-slate-100">
-              <SelectValue placeholder="Select a stock" />
+              <SelectValue placeholder="Select a holding" />
             </SelectTrigger>
             <SelectContent className="bg-slate-800 border-slate-600">
               {availableStocks.map((symbol) => (
                 <SelectItem key={symbol} value={symbol} className="text-gray-100 hover:bg-slate-700">
-                  {symbol}
+                  {portfolioSymbolLabel(symbol)}
                 </SelectItem>
               ))}
             </SelectContent>

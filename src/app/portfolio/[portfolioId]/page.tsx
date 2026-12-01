@@ -117,7 +117,7 @@ export default async function PortfolioPage({ params }: PortfolioPageProps) {
   return (
     <main className="mx-auto flex h-full min-h-0 flex-col px-0 pt-0 pb-0">
       <PortfolioCookieSetter portfolioId={portfolioId} />
-      <PortfolioPageTabs portfolioPerformance={performanceResponse.data} portfolioId={portfolioId} />
+      <PortfolioPageTabs portfolioPerformance={performanceResponse.data ?? []} portfolioId={portfolioId} />
       <CommunityPromptHandler />
     </main>
   );

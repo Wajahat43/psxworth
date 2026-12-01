@@ -6,23 +6,38 @@ import {
 } from "@/actions/portfolioPerformance/portfolioPerformance";
 import { getPostHogServer } from "@/app/posthog-server";
 import { db } from "@/db";
-import { transactionTable } from "@/db/schema";
+import { portfolioTable, transactionTable } from "@/db/schema";
 import { createTracedModel } from "@/lib/ai/aiClient";
 import { parseTransactionsAIResponse } from "@/lib/ai/helpers";
 import { TRANSACTION_PARSER_SYSTEM_PROMPT } from "@/lib/ai/prompts";
 import { transactionsAISchema } from "@/lib/ai/schema";
-import { Transaction, TransactionSchemaType } from "@/types";
+import { Transaction, TransactionSchemaType, transactionSchema } from "@/types";
+import { stockTransactionSchema } from "@/types/transactionTypes";
+import { isGold } from "@/utils/constants/gold";
 import { MULTIPLE_TRANSACTIONS_CREATED, TRANSACTION_CREATED, TRANSACTION_DELETED } from "@/utils/posthog/events";
 import { generateObject } from "ai";
 import "dotenv/config";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { unstable_cache, updateTag } from "next/cache";
 import { createResponse } from "../utils";
+import { ValidationError } from "../utils/errors";
 import { requireAuth, withPortfolioOwnership, withErrorHandling } from "../utils/middleware";
 import { sortTransactionsByDateAndType } from "./helpers";
 
+const validateTransaction = (
+  data: unknown,
+  schema: typeof transactionSchema | typeof stockTransactionSchema = transactionSchema
+): TransactionSchemaType => {
+  const result = schema.safeParse(data);
+  if (!result.success) {
+    throw new ValidationError(result.error.issues[0].message);
+  }
+  return result.data;
+};
+
 export const createTransactionServer = withErrorHandling(async (transactionData: TransactionSchemaType) => {
   const userId = await requireAuth();
+  transactionData = validateTransaction(transactionData);
   await withPortfolioOwnership(transactionData.portfolioId, userId);
 
   const formattedData = {
@@ -31,8 +46,19 @@ export const createTransactionServer = withErrorHandling(async (transactionData:
   };
 
   await db.transaction(async (tx) => {
-    await updateMultiplePerformances([formattedData] as unknown as Transaction[], tx);
-    await tx.insert(transactionTable).values(formattedData);
+    await tx
+      .select({ id: portfolioTable.id })
+      .from(portfolioTable)
+      .where(eq(portfolioTable.id, formattedData.portfolioId))
+      .for("update");
+
+    if (isGold(formattedData.stockSymbol)) {
+      await tx.insert(transactionTable).values(formattedData);
+      await calculateStockPerformance(formattedData.portfolioId, formattedData.stockSymbol, tx);
+    } else {
+      await updateMultiplePerformances([formattedData] as unknown as Transaction[], tx);
+      await tx.insert(transactionTable).values(formattedData);
+    }
   });
 
   updateTag(`${userId}-${transactionData.portfolioId}-transactions`);
@@ -48,15 +74,27 @@ export const createTransactionServer = withErrorHandling(async (transactionData:
 
 export const createMultipleTransactions = withErrorHandling(async (transactions: TransactionSchemaType[]) => {
   const userId = await requireAuth();
-  await withPortfolioOwnership(transactions[0].portfolioId, userId);
-
   if (!transactions || transactions.length === 0) {
-    throw new Error("No transactions provided");
+    throw new ValidationError("No transactions provided");
   }
 
-  const portfolioId = transactions[0].portfolioId;
-  const sortedTransactions = sortTransactionsByDateAndType(transactions);
+  const validatedTransactions = transactions.map((transaction) =>
+    validateTransaction(transaction, stockTransactionSchema)
+  );
+  const portfolioId = validatedTransactions[0].portfolioId;
+  await withPortfolioOwnership(portfolioId, userId);
+  if (validatedTransactions.some((transaction) => transaction.portfolioId !== portfolioId)) {
+    throw new ValidationError("Import transactions into one portfolio at a time");
+  }
+
+  const sortedTransactions = sortTransactionsByDateAndType(validatedTransactions);
   await db.transaction(async (tx) => {
+    await tx
+      .select({ id: portfolioTable.id })
+      .from(portfolioTable)
+      .where(eq(portfolioTable.id, portfolioId))
+      .for("update");
+
     const formattedTransactions = sortedTransactions.map((t) => ({
       ...t,
       userId,
@@ -139,43 +177,46 @@ export const getTransactions = withErrorHandling(async (portfolioId: number) => 
 export const editTransaction = withErrorHandling(
   async (transactionId: number, updatedTransactionData: TransactionSchemaType) => {
     const userId = await requireAuth();
-    await withPortfolioOwnership(updatedTransactionData.portfolioId, userId);
+    const updatedTransaction = validateTransaction(updatedTransactionData);
+    const { portfolioId, stockSymbol: newSymbol } = updatedTransaction;
+    await withPortfolioOwnership(portfolioId, userId);
 
-    // Get the old transaction for rollback and performance calculation
-    const oldTransaction = await db
-      .select()
-      .from(transactionTable)
-      .where(eq(transactionTable.id, transactionId))
-      .limit(1)
-      .then((rows) => rows[0]);
-
-    if (!oldTransaction) {
-      throw new Error("Transaction not found");
-    }
-
-    const portfolioId = updatedTransactionData.portfolioId;
-    const oldStockSymbol = oldTransaction.stockSymbol;
-    const newStockSymbol = updatedTransactionData.stockSymbol;
-
-    const formattedData = {
-      ...updatedTransactionData,
-      userId,
-    };
-
-    // Use database transaction for atomic delete and create with automatic rollback
     await db.transaction(async (tx) => {
-      // Step 1: Delete the old transaction
-      await tx.delete(transactionTable).where(eq(transactionTable.id, transactionId));
+      await tx
+        .select({ id: portfolioTable.id })
+        .from(portfolioTable)
+        .where(eq(portfolioTable.id, portfolioId))
+        .for("update");
 
-      // Step 2: Recalculate performance for the old stock after deletion
-      await calculateStockPerformance(portfolioId, oldStockSymbol, tx);
+      const transactionFilter = and(
+        eq(transactionTable.id, transactionId),
+        eq(transactionTable.portfolioId, portfolioId),
+        eq(transactionTable.userId, userId)
+      );
+      const [oldTransaction] = await tx
+        .select({ stockSymbol: transactionTable.stockSymbol })
+        .from(transactionTable)
+        .where(transactionFilter);
+      if (!oldTransaction) {
+        throw new Error("Transaction not found");
+      }
 
-      // Step 3: Insert the new transaction
-      await tx.insert(transactionTable).values(formattedData);
+      await tx
+        .update(transactionTable)
+        .set({
+          ...updatedTransaction,
+          pricePerShare: updatedTransaction.type === "dividend" ? null : updatedTransaction.pricePerShare,
+          dividendPerShare: updatedTransaction.type === "dividend" ? updatedTransaction.dividendPerShare : null,
+          commissionAndTaxes: updatedTransaction.commissionAndTaxes ?? null,
+          note: updatedTransaction.note ?? null,
+          updatedAt: new Date(),
+        })
+        .where(transactionFilter);
 
-      // Step 4: Recalculate performance for the new stock symbol
-      // This handles both same stock updates and stock symbol changes
-      await calculateStockPerformance(portfolioId, newStockSymbol, tx);
+      if (oldTransaction.stockSymbol !== newSymbol) {
+        await calculateStockPerformance(portfolioId, oldTransaction.stockSymbol, tx);
+      }
+      await calculateStockPerformance(portfolioId, newSymbol, tx);
     });
 
     // Revalidate caches
@@ -198,18 +239,27 @@ export const deleteTransaction = withErrorHandling(async (transactionId: number,
   const userId = await requireAuth();
   await withPortfolioOwnership(portfolioId, userId);
 
-  const transaction = await db
-    .select()
-    .from(transactionTable)
-    .where(eq(transactionTable.id, transactionId))
-    .limit(1)
-    .then((rows) => rows[0]);
-  if (!transaction) {
-    throw new Error("Transaction not found");
-  }
-
   await db.transaction(async (tx) => {
-    await tx.delete(transactionTable).where(eq(transactionTable.id, transactionId));
+    await tx
+      .select({ id: portfolioTable.id })
+      .from(portfolioTable)
+      .where(eq(portfolioTable.id, portfolioId))
+      .for("update");
+
+    const [transaction] = await tx
+      .delete(transactionTable)
+      .where(
+        and(
+          eq(transactionTable.id, transactionId),
+          eq(transactionTable.portfolioId, portfolioId),
+          eq(transactionTable.userId, userId)
+        )
+      )
+      .returning({ stockSymbol: transactionTable.stockSymbol });
+    if (!transaction) {
+      throw new Error("Transaction not found");
+    }
+
     await calculateStockPerformance(portfolioId, transaction.stockSymbol, tx);
   });
 

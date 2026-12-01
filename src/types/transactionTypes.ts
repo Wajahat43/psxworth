@@ -1,6 +1,7 @@
 import { LocalDate, coerceLocalDateSchema } from "@/types/localDate";
 import { MAXIMUM_NUMBER_VALUE } from "@/utils/constants/constants";
-import { STOCKS_INFO } from "@/utils/constants/stockSymbols";
+import { isGold } from "@/utils/constants/gold";
+import { isValidStockSymbol, isValidPortfolioSymbol } from "@/utils/helpers/helpers";
 import { createPositiveNumberSchema } from "@/utils/helpers/zodHelpers";
 import { z } from "zod";
 
@@ -12,11 +13,11 @@ const baseTransactionSchema = z.object({
     .string()
     .trim()
     .min(1, {
-      message: "Stock symbol is required",
+      message: "Symbol is required",
     })
     .transform((val) => val.toUpperCase())
-    .refine((val) => STOCKS_INFO.some((stock) => stock.symbol === val), {
-      message: "Invalid stock symbol",
+    .refine(isValidPortfolioSymbol, {
+      message: "Invalid symbol",
     }),
   commissionAndTaxes: z.coerce.number().max(MAXIMUM_NUMBER_VALUE).optional(),
 
@@ -27,14 +28,13 @@ const baseTransactionSchema = z.object({
   ]),
   note: z.string().optional(),
   numberOfShares: createPositiveNumberSchema({
-    fieldName: "Number of shares",
+    fieldName: "Quantity",
     max: MAXIMUM_NUMBER_VALUE,
-    min: 1,
   }),
 });
 
 // Buy transaction specific properties
-export const buyTransactionSchema = baseTransactionSchema.extend({
+const buyTransactionFields = baseTransactionSchema.extend({
   type: z.literal("buy"),
   pricePerShare: createPositiveNumberSchema({
     fieldName: "Price per share",
@@ -44,7 +44,7 @@ export const buyTransactionSchema = baseTransactionSchema.extend({
 });
 
 // Sell transaction specific properties
-export const sellTransactionSchema = baseTransactionSchema.extend({
+const sellTransactionFields = baseTransactionSchema.extend({
   type: z.literal("sell"),
   pricePerShare: createPositiveNumberSchema({
     fieldName: "Price per share",
@@ -54,7 +54,7 @@ export const sellTransactionSchema = baseTransactionSchema.extend({
 });
 
 // Dividend transaction specific properties
-export const dividendTransactionSchema = baseTransactionSchema.extend({
+const dividendTransactionFields = baseTransactionSchema.extend({
   type: z.literal("dividend"),
   dividendPerShare: createPositiveNumberSchema({
     fieldName: "Dividend per share",
@@ -64,11 +64,38 @@ export const dividendTransactionSchema = baseTransactionSchema.extend({
 });
 
 // Combined transaction schema as a discriminated union
-export const transactionSchema = z.discriminatedUnion("type", [
-  buyTransactionSchema,
-  sellTransactionSchema,
-  dividendTransactionSchema,
+const transactionFieldsSchema = z.discriminatedUnion("type", [
+  buyTransactionFields,
+  sellTransactionFields,
+  dividendTransactionFields,
 ]);
+
+function validateTransactionFields(transaction: z.infer<typeof transactionFieldsSchema>, ctx: z.RefinementCtx) {
+  if (isGold(transaction.stockSymbol)) {
+    if (transaction.type === "dividend") {
+      ctx.addIssue({ code: "custom", path: ["stockSymbol"], message: "Gold does not pay dividends" });
+      return;
+    }
+    if (Math.fround(transaction.numberOfShares) <= 0) {
+      ctx.addIssue({ code: "custom", path: ["numberOfShares"], message: "Enter a positive weight in tola" });
+    }
+    if (Math.fround(transaction.pricePerShare) <= 0) {
+      ctx.addIssue({ code: "custom", path: ["pricePerShare"], message: "Enter a positive price per tola" });
+    }
+  } else if (transaction.numberOfShares < 1) {
+    ctx.addIssue({ code: "custom", path: ["numberOfShares"], message: "Enter at least one share" });
+  }
+}
+
+export const buyTransactionSchema = buyTransactionFields.superRefine(validateTransactionFields);
+export const sellTransactionSchema = sellTransactionFields.superRefine(validateTransactionFields);
+export const dividendTransactionSchema = dividendTransactionFields.superRefine(validateTransactionFields);
+export const transactionSchema = transactionFieldsSchema.superRefine(validateTransactionFields);
+
+export const stockTransactionSchema = transactionSchema.refine(({ stockSymbol }) => isValidStockSymbol(stockSymbol), {
+  path: ["stockSymbol"],
+  message: "Select a PSX stock",
+});
 
 // Types
 export type BuyTransactionSchemaType = z.infer<typeof buyTransactionSchema>;

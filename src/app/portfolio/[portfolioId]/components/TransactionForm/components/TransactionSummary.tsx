@@ -1,5 +1,6 @@
 "use client";
 
+import { GOLD_NAME, formatGoldWeight, isGold } from "@/utils/constants/gold";
 import { STOCKS_INFO } from "@/utils/constants/stockSymbols";
 import { formatCurrency } from "@/utils/helpers/formatHelpers";
 
@@ -24,7 +25,8 @@ export function TransactionSummary({
 }: TransactionSummaryProps) {
   // Get stock name
   const stock = STOCKS_INFO.find((s) => s.symbol === stockSymbol);
-  const stockName = stock?.name || stockSymbol;
+  const gold = isGold(stockSymbol);
+  const stockName = gold ? GOLD_NAME : stock?.name || stockSymbol;
 
   // Check if we have enough data to show summary
   const hasValidData =
@@ -83,9 +85,13 @@ export function TransactionSummary({
     <div className="bg-muted/50 rounded-lg px-3 py-2 border border-border/50 text-sm min-h-[3.5rem] flex items-center">
       {hasValidData ? (
         <div className="text-muted-foreground">
-          {getTypeLabel()} <span className="text-foreground font-medium">{numberOfShares}</span> shares of{" "}
+          {getTypeLabel()}{" "}
+          <span className="text-foreground font-medium">
+            {gold ? formatGoldWeight(numberOfShares!) : numberOfShares}
+          </span>{" "}
+          {gold ? "of" : "shares of"}{" "}
           <span className="text-foreground font-medium">{stockName}</span> at{" "}
-          <span className="text-foreground font-medium">PKR {formatCurrency(perShareAmount!)}</span> for{" "}
+          <span className="text-foreground font-medium">PKR {formatCurrency(perShareAmount!)}{gold ? " per tola" : ""}</span> for{" "}
           <span className="text-muted-foreground font-semibold">{getAmountLabel().toLowerCase()}</span>{" "}
           <span className="text-foreground font-bold">PKR {formatCurrency(netAmount)}</span>
         </div>

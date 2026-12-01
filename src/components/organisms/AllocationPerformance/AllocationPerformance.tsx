@@ -1,5 +1,6 @@
 "use client";
 
+import { isGold, portfolioSymbolLabel } from "@/utils/constants/gold";
 import { AllocationPerformanceHeader, AllocationPerformanceChart, type ScatterPoint } from "@/components/molecules";
 import { StockDetailedPerformance } from "@/interfaces";
 import { StockInfo } from "@/types";
@@ -30,7 +31,7 @@ export const AllocationPerformance = ({ stocks, stocksInfo = STOCKS_INFO }: Allo
     if (viewMode === "stocks") {
       return stocks
         .map((s) => ({
-          name: s.stockSymbol,
+          name: portfolioSymbolLabel(s.stockSymbol),
           x: (s.currentValue / totalValue) * 100,
           y: getReturnPct(s),
         }))
@@ -41,8 +42,8 @@ export const AllocationPerformance = ({ stocks, stocksInfo = STOCKS_INFO }: Allo
 
     for (const s of stocks) {
       const info = stocksInfo.find((i) => i.symbol === s.stockSymbol);
-      if (!info) continue;
-      const sector = info.sectorName || "Unknown";
+      const sector = isGold(s.stockSymbol) ? "Gold" : info?.sectorName || "Unknown";
+      if (!info && !isGold(s.stockSymbol)) continue;
       const value = s.currentValue || 0;
       const ret = getReturnPct(s) || 0;
 

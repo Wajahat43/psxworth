@@ -1,3 +1,4 @@
+import { formatGoldWeight, isGold, portfolioSymbolLabel } from "@/utils/constants/gold";
 import { StockDetailedPerformance } from "@/interfaces";
 
 interface StockPerformanceDetailCardProps {
@@ -6,12 +7,13 @@ interface StockPerformanceDetailCardProps {
 
 export const StockPerformanceDetailCard = (props: StockPerformanceDetailCardProps) => {
   const { stockPerformance: data } = props;
+  const gold = isGold(data.stockSymbol);
   return (
     <div className="bg-slate-800 rounded-lg shadow-lg p-3 border border-slate-700 ">
       <div className="flex flex-col gap-4">
         {/* Header with stock symbol and basic info */}
         <div className="flex justify-between items-center border-b border-slate-700 pb-3">
-          <h3 className="text-lg font-semibold text-gray-100">{data.stockSymbol}</h3>
+          <h3 className="text-lg font-semibold text-gray-100">{portfolioSymbolLabel(data.stockSymbol)}</h3>
         </div>
 
         {/* Details grid */}
@@ -19,11 +21,13 @@ export const StockPerformanceDetailCard = (props: StockPerformanceDetailCardProp
           <div className="space-y-2">
             <div className="text-sm text-slate-400">Purchase Info</div>
             <div className="flex justify-between">
-              <span>Total Shares:</span>
-              <span className="font-medium">{data.totalShares.toLocaleString()}</span>
+              <span>{gold ? "Weight" : "Total Shares"}</span>
+              <span className="font-medium">
+                {gold ? formatGoldWeight(data.totalShares) : data.totalShares.toLocaleString()}
+              </span>
             </div>
             <div className="flex justify-between">
-              <span>Average Cost:</span>
+              <span>{gold ? "Average Cost (PKR/tola)" : "Average Cost"}</span>
               <span className="font-medium">
                 {data.averageCost.toLocaleString(undefined, {
                   minimumFractionDigits: 2,
@@ -55,13 +59,22 @@ export const StockPerformanceDetailCard = (props: StockPerformanceDetailCardProp
 
           <div className="space-y-2">
             <div className="text-sm text-slate-400">Current Value</div>
+            {gold && (
+              <p className="text-xs text-slate-400">
+                {data.goldPriceDate
+                  ? `Daily international 24K reference as of ${data.goldPriceDate}`
+                  : "Quote unavailable. Gold value is estimated at cost."}
+              </p>
+            )}
             <div className="flex justify-between">
-              <span>Current Price:</span>
+              <span>{gold ? "Reference Price (PKR/tola)" : "Current Price"}</span>
               <span className="font-medium">
-                {data.currentPrice.toLocaleString(undefined, {
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
-                })}
+                {gold && !data.goldPriceDate
+                  ? "—"
+                  : data.currentPrice.toLocaleString(undefined, {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}
               </span>
             </div>
             <div className="flex justify-between">
@@ -103,15 +116,17 @@ export const StockPerformanceDetailCard = (props: StockPerformanceDetailCardProp
               </span>
             </div>
 
-            <div className="flex justify-between">
-              <span>Dividends Paid:</span>
-              <span className="font-medium">
-                {data.totalDividends.toLocaleString(undefined, {
-                  minimumFractionDigits: 2,
-                  maximumFractionDigits: 2,
-                })}
-              </span>
-            </div>
+            {!gold && (
+              <div className="flex justify-between">
+                <span>Dividends Paid:</span>
+                <span className="font-medium">
+                  {data.totalDividends.toLocaleString(undefined, {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}
+                </span>
+              </div>
+            )}
 
             <div className="flex justify-between">
               <span>Total Profit:</span>
@@ -147,25 +162,19 @@ export const StockPerformanceDetailCard = (props: StockPerformanceDetailCardProp
         </div>
 
         {/* Additional info */}
-        <div className="mt-2 pt-3 border-t border-slate-700">
-          <div className="flex justify-between">
-            <span>With Dividends:</span>
-            <span className={`font-medium ${data.totalProfitWithDividends >= 0 ? "text-green-400" : "text-red-500"}`}>
-              {data.totalProfitWithDividends.toLocaleString(undefined, {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2,
-              })}
-              {/* (
-               {data.totalProfitWithDividendsPercentage.toLocaleString(
-                undefined,
-                {
+        {!gold && (
+          <div className="mt-2 pt-3 border-t border-slate-700">
+            <div className="flex justify-between">
+              <span>With Dividends:</span>
+              <span className={`font-medium ${data.totalProfitWithDividends >= 0 ? "text-green-400" : "text-red-500"}`}>
+                {data.totalProfitWithDividends.toLocaleString(undefined, {
                   minimumFractionDigits: 2,
                   maximumFractionDigits: 2,
-                }
-              )} */}
-            </span>
+                })}
+              </span>
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

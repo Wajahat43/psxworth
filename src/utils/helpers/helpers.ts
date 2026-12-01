@@ -1,3 +1,4 @@
+import { isGold } from "@/utils/constants/gold";
 import { STOCKS_INFO } from "@/utils/constants/stockSymbols";
 
 /**
@@ -7,6 +8,10 @@ import { STOCKS_INFO } from "@/utils/constants/stockSymbols";
  */
 export function isValidStockSymbol(stockSymbol: string): boolean {
   return STOCKS_INFO.some((stock) => stock.symbol === stockSymbol);
+}
+
+export function isValidPortfolioSymbol(symbol: string): boolean {
+  return isGold(symbol) || isValidStockSymbol(symbol);
 }
 
 /**
