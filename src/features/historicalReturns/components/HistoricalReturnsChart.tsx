@@ -1,5 +1,6 @@
 "use client";
 
+import { assetClassFor } from "@/lib/assetClasses";
 import type { ApexOptions } from "apexcharts";
 import { Loader2 } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -89,6 +90,10 @@ export function HistoricalReturnsChart({ portfolioId }: HistoricalReturnsChartPr
   ];
 
   const hasData = data.length > 0;
+  const chartedSymbols = scope === "portfolio" ? availableStocks : [effectiveSelectedStock];
+  const costValuedLabels = chartedSymbols
+    .filter((symbol) => assetClassFor(symbol).withoutQuote === "cost")
+    .map((symbol) => assetClassFor(symbol).label(symbol));
 
   // Prevent wheel zoom on the chart while allowing page scroll
   useLayoutEffect(() => {
@@ -143,6 +148,12 @@ export function HistoricalReturnsChart({ portfolioId }: HistoricalReturnsChartPr
           />
         </div>
       </div>
+
+      {hasData && costValuedLabels.length > 0 && (
+        <p className="px-3 py-2 text-xs text-muted-foreground">
+          Before the first {costValuedLabels.join(", ")} quote, the chart estimates its value at cost.
+        </p>
+      )}
 
       <div ref={chartContainerRef} className="w-full relative bg-slate-900" style={{ minHeight: "400px" }}>
         {isPending && !hasData ? (

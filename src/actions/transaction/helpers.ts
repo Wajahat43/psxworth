@@ -1,8 +1,8 @@
 import { db } from "@/db";
 import { transactionTable, stockPerformanceTable } from "@/db/schema";
-import { coerceToLocalDateDate } from "@/types/localDate";
+import { isPortfolioSymbol } from "@/lib/assetClasses";
 import { FormState, ServerFunctionResponse, transactionSchema } from "@/types";
-import { isValidStockSymbol } from "@/utils/helpers/helpers";
+import { coerceToLocalDateDate } from "@/types/localDate";
 import { captureException } from "@/utils/posthog/helpers";
 import { eq, and } from "drizzle-orm";
 
@@ -71,7 +71,7 @@ export async function cleanupInvalidStockTransactions(
   try {
     const dbOrTx = tx || db;
 
-    if (isValidStockSymbol(stockSymbol)) {
+    if (isPortfolioSymbol(stockSymbol)) {
       return {
         message: "Invalid stock symbol",
         success: false,

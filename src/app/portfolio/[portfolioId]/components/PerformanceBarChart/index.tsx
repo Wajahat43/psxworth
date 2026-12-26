@@ -1,6 +1,7 @@
 "use client";
 
 import { StockDetailedPerformance } from "@/interfaces";
+import { assetClassFor } from "@/lib/assetClasses";
 import { Loader2 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useState, useMemo } from "react";
@@ -78,7 +79,7 @@ export const PerformanceBarChart = ({ data }: PerformanceProps) => {
     {
       name: isTodayMode ? "Today's Return" : "Total Return",
       data: sortedData.map((stock) => ({
-        x: stock.stockSymbol,
+        x: assetClassFor(stock.stockSymbol).label(stock.stockSymbol),
         y: isTodayMode
           ? (stock.todayPnLPercentage ?? null)
           : effectiveIncludeDividends

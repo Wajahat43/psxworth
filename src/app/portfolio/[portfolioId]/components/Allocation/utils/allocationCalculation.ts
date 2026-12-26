@@ -1,4 +1,5 @@
 import { StockDetailedPerformance } from "@/interfaces";
+import { assetClassFor } from "@/lib/assetClasses";
 import { StockInfo } from "@/types";
 import { AggregatedEtfCash, AllocationFilters, EtfDetailsWithPrice, SectorAllocation } from "./types";
 
@@ -10,11 +11,10 @@ export function calculateSectorAllocation(
   const sectorMap = new Map<string, SectorAllocation>();
 
   stocks.forEach((stock) => {
-    const stockInfo = stocksInfo.find((info) => info.symbol === stock.stockSymbol);
-    if (!stockInfo) return;
+    const sectorName = assetClassFor(stock.stockSymbol).sectorName(stock.stockSymbol, stocksInfo);
+    if (sectorName === undefined) return;
 
     const amount = filters.view === "value" ? stock.currentValue : stock.totalCost;
-    const sectorName = stockInfo.sectorName;
 
     if (!sectorMap.has(sectorName)) {
       sectorMap.set(sectorName, {
@@ -52,7 +52,7 @@ export function calculateStockAllocation(stocks: StockDetailedPerformance[], fil
     .map((stock) => {
       const amount = filters.view === "value" ? stock.currentValue : stock.totalCost;
       return {
-        name: stock.stockSymbol,
+        name: assetClassFor(stock.stockSymbol).label(stock.stockSymbol),
         totalAmount: amount,
         percentage: totalAmount > 0 ? (amount / totalAmount) * 100 : 0,
       };

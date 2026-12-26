@@ -9,6 +9,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuCheckboxItem,
 } from "@/components/ui/dropdown-menu";
+import { assetClassFor } from "@/lib/assetClasses";
 import { Transaction } from "@/types";
 import { FilterIcon } from "lucide-react";
 import { useState, useEffect } from "react";
@@ -129,7 +130,7 @@ export function DataTableFilters({ data, onFilterChange, activeFilters }: DataTa
 
           <DropdownMenuSeparator />
 
-          <DropdownMenuLabel>Stock Symbol</DropdownMenuLabel>
+          <DropdownMenuLabel>Symbol</DropdownMenuLabel>
           <div className="max-h-[200px] overflow-y-auto">
             {stockSymbols.map((symbol) => (
               <DropdownMenuCheckboxItem
@@ -138,7 +139,7 @@ export function DataTableFilters({ data, onFilterChange, activeFilters }: DataTa
                 onCheckedChange={() => toggleSymbolFilter(symbol)}
                 onSelect={(e) => e.preventDefault()}
               >
-                {symbol}
+                {assetClassFor(symbol).label(symbol)}
               </DropdownMenuCheckboxItem>
             ))}
           </div>

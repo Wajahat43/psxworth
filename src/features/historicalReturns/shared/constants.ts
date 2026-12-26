@@ -8,5 +8,5 @@ export const returnTypeLabels: Record<ReturnType, string> = {
 
 export const scopeLabels: Record<Scope, string> = {
   portfolio: "Portfolio",
-  stock: "Stock",
+  stock: "Holding",
 };

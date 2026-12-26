@@ -7,6 +7,7 @@ import HideOnScroll from "@/components/ui/HideOnScroll";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StockDetailedPerformance } from "@/interfaces";
+import { assetClassFor } from "@/lib/assetClasses";
 import { HoldingsFilterMode, useHoldingsFilter } from "@/store";
 import { useScrollDirection } from "@/utils/hooks/useScrollDirection";
 import { Plus } from "lucide-react";
@@ -40,10 +41,17 @@ export function PortfolioPageTabs(props: PortfolioPageTabsProps) {
   const transactionsRef = useRef<HTMLDivElement | null>(null);
 
   const holdingsFilter = useHoldingsFilter(portfolioId);
-  const filteredPerformance = portfolioPerformance?.filter((stock) => matchesHoldingsFilter(stock, holdingsFilter)) || [];
+  const filteredPerformance =
+    portfolioPerformance?.filter((stock) => matchesHoldingsFilter(stock, holdingsFilter)) || [];
 
-  const symbols = filteredPerformance.map((s) => s.stockSymbol);
-  const symbolToShares = Object.fromEntries(filteredPerformance.map((s) => [s.stockSymbol, s.totalShares]));
+  const estimatedHoldings = filteredPerformance.filter(
+    (holding) => holding.totalShares > 0 && holding.quoteDate === null
+  );
+  const payoutHoldings = filteredPerformance.filter((holding) => assetClassFor(holding.stockSymbol).supportsDividends);
+  const symbols = payoutHoldings.map((holding) => holding.stockSymbol);
+  const symbolToShares = Object.fromEntries(
+    payoutHoldings.map((holding) => [holding.stockSymbol, holding.totalShares])
+  );
 
   const activeScrollRef =
     activeTab === "performance"
@@ -104,6 +112,16 @@ export function PortfolioPageTabs(props: PortfolioPageTabsProps) {
             />
           </div>
         </div>
+
+        {estimatedHoldings.length > 0 && (activeTab === "performance" || activeTab === "allocation") && (
+          <p className="px-3 pt-2 text-xs text-muted-foreground">
+            No quote is available for{" "}
+            {estimatedHoldings
+              .map((holding) => assetClassFor(holding.stockSymbol).label(holding.stockSymbol))
+              .join(", ")}
+            . Its value is estimated at cost.
+          </p>
+        )}
 
         <div className="mt-0 min-h-0 flex-1">
           <TabsContent

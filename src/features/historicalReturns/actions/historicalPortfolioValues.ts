@@ -4,13 +4,14 @@ import { calculateBuyPerformance, calculateSellPerformance } from "@/actions/por
 import { db } from "@/db";
 import { transactionTable, Transaction } from "@/db/schema";
 import { toDateOnlyTimestamp } from "@/features/historicalReturns/shared/dateUtils";
-import { coerceToLocalDateDate, toLocalDate } from "@/types/localDate";
 import {
   HistoricalPricesBySymbol,
   PortfolioValuePoint,
   StockPerformance,
 } from "@/features/historicalReturns/shared/types";
 import { HistoricalPrice } from "@/features/historicalReturns/shared/types";
+import { assetClassFor } from "@/lib/assetClasses";
+import { coerceToLocalDateDate, toLocalDate } from "@/types/localDate";
 import { eq, and, lte, asc } from "drizzle-orm";
 import { getHistoricalPrices } from "./historicalPrices";
 
@@ -78,7 +79,9 @@ function calculateHoldingsAndValue(
       }
     }
 
-    const value = shares * (price || 0);
+    const priceWithoutQuote =
+      assetClassFor(symbol).withoutQuote === "cost" ? (stockPerformance[symbol]?.averageCost ?? 0) : 0;
+    const value = shares * (price ?? priceWithoutQuote);
     totalPortfolioValue += value;
 
     if (shares > 0 || value > 0) {

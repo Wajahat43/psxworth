@@ -4,7 +4,7 @@ import { withErrorHandling } from "@/actions/utils/middleware";
 import { dataDb } from "@/db";
 import { historicalPrices } from "@/db/datadb-schema";
 import { HistoricalPrice, HistoricalPricesBySymbol } from "@/features/historicalReturns/shared/types";
-import { and, gte, lte, inArray, eq, desc } from "drizzle-orm";
+import { and, gte, lte, inArray, eq, desc, gt, lt } from "drizzle-orm";
 
 /**
  * Retrieves historical prices for given symbols within a date range.
@@ -33,7 +33,9 @@ export const getHistoricalPrices = withErrorHandling(
         and(
           inArray(historicalPrices.symbol, symbols),
           gte(historicalPrices.date, startDate),
-          lte(historicalPrices.date, endDate)
+          lte(historicalPrices.date, endDate),
+          gt(historicalPrices.close, 0),
+          lt(historicalPrices.close, Infinity)
         )
       )
       .orderBy(historicalPrices.symbol, historicalPrices.date);

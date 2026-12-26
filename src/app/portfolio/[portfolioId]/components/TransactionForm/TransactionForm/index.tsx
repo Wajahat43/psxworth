@@ -1,7 +1,7 @@
 "use client";
 
 import { Form, FormField } from "@/components/ui/form";
-import { toLocalDate } from "@/types/localDate";
+import { assetClassFor } from "@/lib/assetClasses";
 import {
   BuyTransactionSchemaType,
   SellTransactionSchemaType,
@@ -12,6 +12,7 @@ import {
   BuyTransaction,
   SellTransaction,
 } from "@/types";
+import { toLocalDate } from "@/types/localDate";
 import { useTransactions } from "@/utils/hooks/useTransactionData";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -69,6 +70,8 @@ export default function TransactionForm(props: TransactionFormProps) {
   });
 
   const transactionType = form.watch("type");
+  const stockSymbol = form.watch("stockSymbol");
+  const assetClass = assetClassFor(stockSymbol ?? "");
   const isDividend = transactionType === "dividend";
 
   const onSubmit = async (
@@ -85,8 +88,8 @@ export default function TransactionForm(props: TransactionFormProps) {
       );
     } else {
       createTransaction.mutate(data, {
-        onSuccess: () => {
-          onSuccess?.();
+        onSuccess: (result) => {
+          if (result.success) onSuccess?.();
         },
       });
     }
@@ -96,7 +99,12 @@ export default function TransactionForm(props: TransactionFormProps) {
     <Form {...form}>
       <form className="space-y-3 max-w-3xl mx-auto" onSubmit={form.handleSubmit(onSubmit)}>
         {/* Transaction Type Selector */}
-        <TransactionTypeSelector setValue={form.setValue} watch={form.watch} isEditing={false} />
+        <TransactionTypeSelector
+          setValue={form.setValue}
+          watch={form.watch}
+          isEditing={false}
+          allowDividend={assetClass.supportsDividends}
+        />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <FormField
@@ -104,13 +112,25 @@ export default function TransactionForm(props: TransactionFormProps) {
             name="transactionDate"
             render={({ field }) => <DateInput field={field} />}
           />
-          <FormField control={form.control} name="stockSymbol" render={({ field }) => <StockSelect field={field} />} />
+          <FormField
+            control={form.control}
+            name="stockSymbol"
+            render={({ field }) => <StockSelect field={field} dividendPayingOnly={isDividend} />}
+          />
         </div>
+
+        {assetClass.formHint && <p className="text-xs text-muted-foreground">{assetClass.formHint}</p>}
 
         <FormField
           control={form.control}
           name="numberOfShares"
-          render={({ field }) => <SharesCountInput field={field} />}
+          render={({ field }) => (
+            <SharesCountInput
+              field={field}
+              label={assetClass.copy.quantityInput}
+              fractional={assetClass.quantity.fractional}
+            />
+          )}
         />
 
         {/* Conditionally render pricePerShare for buy/sell or dividendPerShare for dividend */}
@@ -124,7 +144,7 @@ export default function TransactionForm(props: TransactionFormProps) {
           <FormField
             control={form.control}
             name="pricePerShare"
-            render={({ field }) => <PricePerShareInput field={field} />}
+            render={({ field }) => <PricePerShareInput field={field} label={assetClass.copy.priceInput} />}
           />
         )}
 
@@ -151,7 +171,7 @@ export default function TransactionForm(props: TransactionFormProps) {
 
         <TransactionSummary
           transactionType={transactionType}
-          stockSymbol={form.watch("stockSymbol")}
+          stockSymbol={stockSymbol}
           numberOfShares={form.watch("numberOfShares")}
           pricePerShare={!isDividend ? form.watch("pricePerShare") : undefined}
           dividendPerShare={isDividend ? form.watch("dividendPerShare") : undefined}
@@ -163,6 +183,7 @@ export default function TransactionForm(props: TransactionFormProps) {
           transactionType={transactionType}
           isPending={createTransaction.isPending || updateTransaction.isPending}
           isEditFlow={!!editTransaction}
+          assetClass={assetClass}
         />
       </form>
     </Form>

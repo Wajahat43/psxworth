@@ -1,8 +1,10 @@
 "use client";
 
 import { TableHeaderCell } from "@/components/ui/table";
+import { assetClassFor } from "@/lib/assetClasses";
 import { Transaction } from "@/types";
 import { formatCurrency, formatDate } from "@/utils/helpers/formatHelpers";
+import { isValidPrice } from "@/utils/helpers/helpers";
 import { calculateTotalValue, calculateCommissionAndTaxes } from "@/utils/helpers/transactionsHelpers";
 import { ColumnDef } from "@tanstack/react-table";
 import { ChevronRight } from "lucide-react";
@@ -23,7 +25,7 @@ export const getChangeSinceTransactionPct = (
   }
 
   const currentPrice = pricesBySymbol[transaction.stockSymbol];
-  if (currentPrice === undefined) {
+  if (!isValidPrice(currentPrice)) {
     return null;
   }
 
@@ -93,16 +95,22 @@ export const getTransactionsTableDesktopColumns = (
   {
     accessorKey: "stockSymbol",
     enableHiding: false,
-    header: ({ column }) => <TableHeaderCell column={column} heading="Stock" />,
+    header: ({ column }) => <TableHeaderCell column={column} heading="Symbol" />,
     cell: ({ row }) => {
-      return <div className="font-medium">{row.getValue("stockSymbol")}</div>;
+      return (
+        <div className="font-medium">{assetClassFor(row.original.stockSymbol).label(row.original.stockSymbol)}</div>
+      );
     },
   },
   {
     accessorKey: "numberOfShares",
-    header: ({ column }) => <TableHeaderCell column={column} heading="Shares" />,
+    header: ({ column }) => <TableHeaderCell column={column} heading="Quantity" />,
     cell: ({ row }) => {
-      return <div className="font-medium">{(row.getValue("numberOfShares") as number).toLocaleString()}</div>;
+      return (
+        <div className="font-medium">
+          {assetClassFor(row.original.stockSymbol).quantity.format(row.original.numberOfShares)}
+        </div>
+      );
     },
   },
   {
@@ -111,7 +119,12 @@ export const getTransactionsTableDesktopColumns = (
     cell: ({ row }) => {
       const transaction = row.original;
       if (transaction.type === "buy" || transaction.type === "sell") {
-        return <div>{formatCurrency(transaction.pricePerShare)}</div>;
+        return (
+          <div>
+            {formatCurrency(transaction.pricePerShare)}
+            {assetClassFor(transaction.stockSymbol).priceSuffix}
+          </div>
+        );
       } else if (transaction.type === "dividend") {
         return <div>{formatCurrency(transaction.dividendPerShare)}</div>;
       }
@@ -185,7 +198,7 @@ export const getTransactionsTableMobileColumns = (): ColumnDef<Transaction>[] =>
           </div>
           <div className="flex flex-col gap-1">
             <div className="font-bold flex gap-2 items-center">
-              <span>{row.original.stockSymbol} - </span>
+              <span>{assetClassFor(row.original.stockSymbol).label(row.original.stockSymbol)} - </span>
               <span
                 className={twMerge(
                   "capitalize",
@@ -210,6 +223,7 @@ export const getTransactionsTableMobileColumns = (): ColumnDef<Transaction>[] =>
     accessorFn: (row) => calculateTotalValue(row),
     cell: ({ row }) => {
       const transaction = row.original;
+      const assetClass = assetClassFor(transaction.stockSymbol);
       const totalValue = calculateTotalValue(transaction);
 
       let priceValue = 0;
@@ -224,9 +238,12 @@ export const getTransactionsTableMobileColumns = (): ColumnDef<Transaction>[] =>
           <div className="flex flex-col gap-1">
             <div className="font-semibold">Total: {formatCurrency(totalValue)}</div>
             <div className="flex gap-0 items-center text-gray-400">
-              <span>{transaction.numberOfShares.toLocaleString()}</span>
+              <span>{assetClass.quantity.format(transaction.numberOfShares)}</span>
               <span>@</span>
-              <span>{formatCurrency(priceValue)}</span>
+              <span>
+                {formatCurrency(priceValue)}
+                {transaction.type === "dividend" ? "" : assetClass.priceSuffix}
+              </span>
             </div>
           </div>
           <div className="flex justify-center w-fit">
