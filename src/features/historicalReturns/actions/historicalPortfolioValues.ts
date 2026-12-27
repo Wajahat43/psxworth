@@ -10,7 +10,8 @@ import {
   StockPerformance,
 } from "@/features/historicalReturns/shared/types";
 import { HistoricalPrice } from "@/features/historicalReturns/shared/types";
-import { assetClassFor } from "@/lib/assetClasses";
+import type { AssetRegistry } from "@/lib/assetClasses";
+import { getAssets } from "@/lib/assetClasses/server";
 import { coerceToLocalDateDate, toLocalDate } from "@/types/localDate";
 import { eq, and, lte, asc } from "drizzle-orm";
 import { getHistoricalPrices } from "./historicalPrices";
@@ -56,7 +57,8 @@ function calculateHoldingsAndValue(
   stockPerformance: StockPerformance,
   historicalPricesBySymbol: HistoricalPricesBySymbol,
   date: Date,
-  stockSymbols: string[]
+  stockSymbols: string[],
+  assets: AssetRegistry
 ): {
   holdings: PortfolioValuePoint["holdings"];
   totalPortfolioValue: number;
@@ -80,7 +82,7 @@ function calculateHoldingsAndValue(
     }
 
     const priceWithoutQuote =
-      assetClassFor(symbol).withoutQuote === "cost" ? (stockPerformance[symbol]?.averageCost ?? 0) : 0;
+      assets.get(symbol).assetClass.withoutQuote === "cost" ? (stockPerformance[symbol]?.averageCost ?? 0) : 0;
     const value = shares * (price ?? priceWithoutQuote);
     totalPortfolioValue += value;
 
@@ -193,7 +195,10 @@ export async function calculateHistoricalPortfolioValues(
   const priceStartDate = new Date(startDate);
   priceStartDate.setDate(priceStartDate.getDate() - 7); // Fetch 7 days before to account for weekends/holidays
 
-  const historicalPricesResponse = await getHistoricalPrices(stockSymbols, priceStartDate, endDate);
+  const [historicalPricesResponse, assets] = await Promise.all([
+    getHistoricalPrices(stockSymbols, priceStartDate, endDate),
+    getAssets(),
+  ]);
   if (!historicalPricesResponse.success || !historicalPricesResponse.data) {
     throw new Error("Failed to fetch historical prices");
   }
@@ -284,7 +289,8 @@ export async function calculateHistoricalPortfolioValues(
       stockPerformance,
       historicalPricesBySymbol,
       date,
-      stockSymbols
+      stockSymbols,
+      assets
     );
 
     // Only include cash flows assigned to this specific date point

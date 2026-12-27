@@ -1,6 +1,6 @@
 import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { assetClassFor } from "@/lib/assetClasses";
+import { useAssets } from "@/lib/assetClasses/AssetsProvider";
 import { returnTypeLabels, scopeLabels } from "../shared/constants";
 import { ReturnType, Scope, DateRange } from "../shared/types";
 import { ReturnTypeTooltip } from "./ReturnTypeTooltip";
@@ -28,6 +28,7 @@ export function DesktopFilters({
   dateRange,
   onDateRangeChange,
 }: DesktopFiltersProps) {
+  const assets = useAssets();
   return (
     <div className="hidden md:flex gap-2 w-full items-center justify-end flex-nowrap">
       <div className="flex items-center gap-1.5">
@@ -81,7 +82,7 @@ export function DesktopFilters({
           <SelectContent className="bg-slate-800 border-slate-600">
             {availableStocks.map((symbol) => (
               <SelectItem key={symbol} value={symbol} className="text-gray-100 hover:bg-slate-700">
-                {assetClassFor(symbol).label(symbol)}
+                {assets.get(symbol).label}
               </SelectItem>
             ))}
           </SelectContent>

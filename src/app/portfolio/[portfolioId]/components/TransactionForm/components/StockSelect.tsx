@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { FormControl, FormItem, useFormField } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { ASSET_OPTIONS, type AssetOption, assetClassFor } from "@/lib/assetClasses";
+import type { Asset } from "@/lib/assetClasses";
+import { useAssets } from "@/lib/assetClasses/AssetsProvider";
 import { cn } from "@/lib/utils";
 import { ChevronsUpDown, Check, Search } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
@@ -27,12 +28,11 @@ export function StockSelect<TFieldValues extends FieldValues>({
 
   const [open, setOpen] = useState(false);
   const [searchValue, setSearchValue] = useState("");
-  const stocksInfo = dividendPayingOnly
-    ? ASSET_OPTIONS.filter((option) => assetClassFor(option.symbol).supportsDividends)
-    : ASSET_OPTIONS;
+  const { assets } = useAssets();
+  const options = assets.filter((asset) => !dividendPayingOnly || asset.assetClass.supportsDividends);
   const filteredStocks = !searchValue
-    ? stocksInfo
-    : stocksInfo.filter(
+    ? options
+    : options.filter(
         (stock) =>
           stock.symbol.toLowerCase().includes(searchValue.toLowerCase()) ||
           stock.name.toLowerCase().includes(searchValue.toLowerCase())
@@ -48,7 +48,7 @@ export function StockSelect<TFieldValues extends FieldValues>({
     setSearchValue("");
   };
 
-  const renderStockItem = (stock: AssetOption) => {
+  const renderStockItem = (stock: Asset) => {
     const isSelected = stock.symbol === field.value;
 
     return (
@@ -84,7 +84,7 @@ export function StockSelect<TFieldValues extends FieldValues>({
             >
               {field.value
                 ? (() => {
-                    const selectedStock = stocksInfo.find((stock) => stock.symbol === field.value);
+                    const selectedStock = options.find((stock) => stock.symbol === field.value);
                     return selectedStock ? (
                       <div className="flex gap-1 items-start">
                         <span className="font-semibold">{selectedStock.symbol}</span>

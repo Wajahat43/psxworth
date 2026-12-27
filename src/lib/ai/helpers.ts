@@ -1,4 +1,4 @@
-import { assetClassFor } from "@/lib/assetClasses";
+import type { AssetRegistry } from "@/lib/assetClasses";
 import { TransactionSchemaType } from "@/types";
 import { toLocalDate } from "@/types/localDate";
 
@@ -30,69 +30,74 @@ const isValidType = (t: string | null): t is ValidTransactionType => {
   return VALID_TRANSACTION_TYPES.includes(normalized as ValidTransactionType);
 };
 
-const isImportableRow = (item: AITransaction) =>
-  isValidType(item.t) && (!item.s || assetClassFor(item.s.trim().toUpperCase()).importable);
+const isImportableRow = (item: AITransaction, assets: AssetRegistry) =>
+  isValidType(item.t) && (!item.s || assets.get(item.s.trim().toUpperCase()).assetClass.importable);
 
-export const parseTransactionsAIResponse = (aiResponse: AITransaction[]): Partial<TransactionSchemaType>[] => {
-  return aiResponse.filter(isImportableRow).map((item) => {
-    const transaction: Partial<TransactionSchemaType> = {};
+export const parseTransactionsAIResponse = (
+  aiResponse: AITransaction[],
+  assets: AssetRegistry
+): Partial<TransactionSchemaType>[] => {
+  return aiResponse
+    .filter((item) => isImportableRow(item, assets))
+    .map((item) => {
+      const transaction: Partial<TransactionSchemaType> = {};
 
-    // Map: t -> type (safe — isValidType guard already confirmed this is valid)
-    transaction.type = item.t!.trim().toLowerCase() as ValidTransactionType;
+      // Map: t -> type (safe — isValidType guard already confirmed this is valid)
+      transaction.type = item.t!.trim().toLowerCase() as ValidTransactionType;
 
-    // Map: d -> transactionDate
-    if (item.d) {
-      try {
-        transaction.transactionDate = toLocalDate(item.d);
-      } catch {
-        // Ignore malformed AI dates; downstream validation can flag incomplete rows.
+      // Map: d -> transactionDate
+      if (item.d) {
+        try {
+          transaction.transactionDate = toLocalDate(item.d);
+        } catch {
+          // Ignore malformed AI dates; downstream validation can flag incomplete rows.
+        }
       }
-    }
 
-    // Map: s -> stockSymbol
-    if (item.s) {
-      transaction.stockSymbol = item.s;
-    }
-
-    // Map: icp -> isCommissionPercentage
-    if (item.icp !== null) {
-      const val = item.icp;
-      if (val === "true" || val === "1") {
-        transaction.isCommissionPercentage = true;
-      } else if (val === "false" || val === "0") {
-        transaction.isCommissionPercentage = false;
+      // Map: s -> stockSymbol
+      if (item.s) {
+        transaction.stockSymbol = item.s;
       }
-    }
 
-    // Map: n -> numberOfShares
-    if (item.n) {
-      transaction.numberOfShares = Number(item.n);
-    }
-
-    // Map: p -> pricePerShare
-    if (item.p) {
-      if (transaction.type === "buy" || transaction.type === "sell") {
-        transaction.pricePerShare = Number(item.p);
+      // Map: icp -> isCommissionPercentage
+      if (item.icp !== null) {
+        const val = item.icp;
+        if (val === "true" || val === "1") {
+          transaction.isCommissionPercentage = true;
+        } else if (val === "false" || val === "0") {
+          transaction.isCommissionPercentage = false;
+        }
       }
-    }
 
-    // Map: dp -> dividendPerShare
-    if (item.dp) {
-      if (transaction.type === "dividend") {
-        transaction.dividendPerShare = Number(item.dp);
+      // Map: n -> numberOfShares
+      if (item.n) {
+        transaction.numberOfShares = Number(item.n);
       }
-    }
 
-    // Map: ct -> commissionAndTaxes
-    if (item.ct) {
-      transaction.commissionAndTaxes = Number(item.ct);
-    }
+      // Map: p -> pricePerShare
+      if (item.p) {
+        if (transaction.type === "buy" || transaction.type === "sell") {
+          transaction.pricePerShare = Number(item.p);
+        }
+      }
 
-    // Map: nt -> note
-    if (item.nt) {
-      transaction.note = item.nt;
-    }
+      // Map: dp -> dividendPerShare
+      if (item.dp) {
+        if (transaction.type === "dividend") {
+          transaction.dividendPerShare = Number(item.dp);
+        }
+      }
 
-    return transaction;
-  });
+      // Map: ct -> commissionAndTaxes
+      if (item.ct) {
+        transaction.commissionAndTaxes = Number(item.ct);
+      }
+
+      // Map: nt -> note
+      if (item.nt) {
+        transaction.note = item.nt;
+      }
+
+      return transaction;
+    });
 };

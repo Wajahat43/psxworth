@@ -8,6 +8,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useAssets } from "@/lib/assetClasses/AssetsProvider";
 import { cn } from "@/lib/utils";
 import { Transaction } from "@/types";
 import {
@@ -36,8 +37,10 @@ export function ExportTransactionsButton({
   disabled = false,
   className,
 }: ExportTransactionsButtonProps) {
+  const assets = useAssets();
+
   const handleExportAll = () => {
-    const csvContent = exportTransactionsToCSV(transactions);
+    const csvContent = exportTransactionsToCSV(transactions, assets);
     const filename = generateExportFilename(false, transactions.length);
     downloadCSV(csvContent, filename);
   };
@@ -45,7 +48,7 @@ export function ExportTransactionsButton({
   const handleExportCurrentView = () => {
     if (!currentViewTransactions) return;
 
-    const csvContent = exportTransactionsToCSV(currentViewTransactions);
+    const csvContent = exportTransactionsToCSV(currentViewTransactions, assets);
     const filename = generateExportFilename(true, currentViewTransactions.length);
     downloadCSV(csvContent, filename);
   };

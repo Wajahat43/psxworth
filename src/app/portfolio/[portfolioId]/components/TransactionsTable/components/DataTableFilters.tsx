@@ -9,7 +9,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuCheckboxItem,
 } from "@/components/ui/dropdown-menu";
-import { assetClassFor } from "@/lib/assetClasses";
+import { useAssets } from "@/lib/assetClasses/AssetsProvider";
 import { Transaction } from "@/types";
 import { FilterIcon } from "lucide-react";
 import { useState, useEffect } from "react";
@@ -39,6 +39,7 @@ export function DataTableFilters({ data, onFilterChange, activeFilters }: DataTa
   }, [activeFilters]);
 
   // Extract unique transaction types from data
+  const assets = useAssets();
   const transactionTypes = (() => {
     const types = new Set<string>();
     data.forEach((transaction) => {
@@ -139,7 +140,7 @@ export function DataTableFilters({ data, onFilterChange, activeFilters }: DataTa
                 onCheckedChange={() => toggleSymbolFilter(symbol)}
                 onSelect={(e) => e.preventDefault()}
               >
-                {assetClassFor(symbol).label(symbol)}
+                {assets.get(symbol).label}
               </DropdownMenuCheckboxItem>
             ))}
           </div>

@@ -4,6 +4,7 @@ import { getPostHogServer } from "@/app/posthog-server";
 import { db } from "@/db";
 import { portfolioTable, StockPerformance, stockPerformanceTable, transactionTable } from "@/db/schema";
 import { StockDetailedPerformance } from "@/interfaces";
+import { getAssets } from "@/lib/assetClasses/server";
 import { rateLimiters } from "@/lib/rateLimit";
 import { ServerFunctionResponse, Transaction } from "@/types";
 import { PORTFOLIO_RECALCULATED } from "@/utils/posthog/events";
@@ -213,9 +214,10 @@ export const getDetailedPortfolioPerformance = withErrorHandling(async (portfoli
   }
 
   const performanceData = performanceResponse.data;
-  const [pricesResponse, previousCloseResponse] = await Promise.all([
+  const [pricesResponse, previousCloseResponse, assets] = await Promise.all([
     getLatestAllStocksPrices(),
     getLatestPreviousCloseForAllStocks(),
+    getAssets(),
   ]);
   if (!pricesResponse.success) {
     throw new AppError(
@@ -238,7 +240,8 @@ export const getDetailedPortfolioPerformance = withErrorHandling(async (portfoli
     const detailed = calculateHoldingPerformance(
       holding,
       stockPrices[holding.stockSymbol],
-      stockPreviousCloses[holding.stockSymbol]?.previousClose
+      stockPreviousCloses[holding.stockSymbol]?.previousClose,
+      assets
     );
     if (detailed) detailedPerformanceData.push(detailed);
   });

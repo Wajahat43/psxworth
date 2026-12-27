@@ -1,10 +1,11 @@
 import { TransactionPreviewCard } from "@/components/molecules/TransactionPreviewCard/TransactionPreviewCard";
 import { Button } from "@/components/ui/button";
-import { importTransactionSchema, TransactionSchemaType } from "@/types";
+import { useAssets } from "@/lib/assetClasses/AssetsProvider";
+import { createTransactionSchemas, TransactionSchemaType } from "@/types";
 import { useTransactions } from "@/utils/hooks/useTransactionData";
 import { CheckCircle, ArrowLeft, Loader2, Database, FileX } from "lucide-react";
 import { useParams } from "next/navigation";
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 
 interface MultipleTransactionReviewProps {
   transactions: TransactionSchemaType[];
@@ -40,6 +41,9 @@ export function MultipleTransactionsReview({ transactions, onPrevious, onClose }
   const params = useParams();
   const portfolioId = Number(params.portfolioId);
   const { createTransaction, createMultipleTransactions } = useTransactions(portfolioId);
+
+  const assets = useAssets();
+  const { importTransactionSchema } = useMemo(() => createTransactionSchemas(assets), [assets]);
 
   const validateTransaction = (transaction: TransactionSchemaType) => {
     const result = importTransactionSchema.safeParse(transaction);

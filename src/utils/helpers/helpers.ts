@@ -1,14 +1,3 @@
-import { STOCKS_INFO } from "@/utils/constants/stockSymbols";
-
-/**
- * Checks if a stock symbol exists in the valid stock symbols list
- * @param stockSymbol The stock symbol to validate
- * @returns boolean indicating if the stock symbol is valid
- */
-export function isValidStockSymbol(stockSymbol: string): boolean {
-  return STOCKS_INFO.some((stock) => stock.symbol === stockSymbol);
-}
-
 export const isValidPrice = (price: number | null | undefined): price is number =>
   typeof price === "number" && Number.isFinite(price) && price > 0;
 

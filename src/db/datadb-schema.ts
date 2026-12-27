@@ -1,4 +1,4 @@
-import { bigint, date, index, pgTable, real, serial, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { bigint, boolean, date, index, pgTable, real, serial, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 
 export const usersTable = pgTable("Users", {
   username: text("username").primaryKey().notNull(),
@@ -10,6 +10,18 @@ export const stocksPricesTable = pgTable("StocksPrices", {
   symbol: text("symbol").primaryKey().notNull(),
   price: text("price").notNull(),
   updatedAt: timestamp("updatedAt", { withTimezone: true, mode: "date" }).notNull(),
+});
+
+export const instrumentsTable = pgTable("instruments", {
+  symbol: text("symbol").primaryKey().notNull(),
+  assetType: text("assetType", { enum: ["stock", "gold"] }).notNull(),
+  name: text("name").notNull(),
+  sector: text("sector"),
+  isETF: boolean("isETF").notNull().default(false),
+  isDebt: boolean("isDebt").notNull().default(false),
+  isGEM: boolean("isGEM").notNull().default(false),
+  createdAt: timestamp("createdAt", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+  updatedAt: timestamp("updatedAt", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
 });
 
 // Payouts: dividend, bonus, split, right

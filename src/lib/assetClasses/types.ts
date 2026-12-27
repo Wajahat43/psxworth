@@ -1,17 +1,24 @@
-import type { StockInfo } from "@/types/stocksTypes";
+export type AssetType = "stock" | "gold";
 
-export interface AssetOption {
+export interface Instrument {
+  symbol: string;
+  assetType: AssetType;
+  name: string;
+  sector: string | null;
+  isETF: boolean;
+}
+
+export interface Asset {
   symbol: string;
   name: string;
+  label: string;
+  sector: string | undefined;
+  isETF: boolean;
+  assetClass: AssetClass;
 }
 
 export interface AssetClass {
-  id: string;
-  has(symbol: string): boolean;
-  options: readonly AssetOption[];
-  label(symbol: string): string;
-  name(symbol: string): string;
-  sectorName(symbol: string, stocksInfo: readonly StockInfo[]): string | undefined;
+  labelBy: "symbol" | "name";
   supportsDividends: boolean;
   importable: boolean;
   withoutQuote: "omit" | "cost";

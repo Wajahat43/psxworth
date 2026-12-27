@@ -11,7 +11,8 @@ import { createTracedModel } from "@/lib/ai/aiClient";
 import { parseTransactionsAIResponse } from "@/lib/ai/helpers";
 import { TRANSACTION_PARSER_SYSTEM_PROMPT } from "@/lib/ai/prompts";
 import { transactionsAISchema } from "@/lib/ai/schema";
-import { importTransactionSchema, Transaction, TransactionSchemaType, transactionSchema } from "@/types";
+import { getAssets } from "@/lib/assetClasses/server";
+import { createTransactionSchemas, Transaction, TransactionSchemaType } from "@/types";
 import { MULTIPLE_TRANSACTIONS_CREATED, TRANSACTION_CREATED, TRANSACTION_DELETED } from "@/utils/posthog/events";
 import { generateObject } from "ai";
 import "dotenv/config";
@@ -22,9 +23,13 @@ import { ValidationError } from "../utils/errors";
 import { requireAuth, withPortfolioOwnership, withErrorHandling } from "../utils/middleware";
 import { sortTransactionsByDateAndType } from "./helpers";
 
+type TransactionSchemas = ReturnType<typeof createTransactionSchemas>;
+
+const getTransactionSchemas = async () => createTransactionSchemas(await getAssets());
+
 const validateTransaction = (
   data: unknown,
-  schema: typeof transactionSchema | typeof importTransactionSchema = transactionSchema
+  schema: TransactionSchemas[keyof TransactionSchemas]
 ): TransactionSchemaType => {
   const result = schema.safeParse(data);
   if (!result.success) {
@@ -35,7 +40,8 @@ const validateTransaction = (
 
 export const createTransactionServer = withErrorHandling(async (transactionData: TransactionSchemaType) => {
   const userId = await requireAuth();
-  transactionData = validateTransaction(transactionData);
+  const { transactionSchema } = await getTransactionSchemas();
+  transactionData = validateTransaction(transactionData, transactionSchema);
   await withPortfolioOwnership(transactionData.portfolioId, userId);
 
   const formattedData = {
@@ -71,6 +77,7 @@ export const createMultipleTransactions = withErrorHandling(async (transactions:
     throw new ValidationError("No transactions provided");
   }
 
+  const { importTransactionSchema } = await getTransactionSchemas();
   const validatedTransactions = transactions.map((transaction) =>
     validateTransaction(transaction, importTransactionSchema)
   );
@@ -130,7 +137,7 @@ export const parseRawTransactions = withErrorHandling(async (rawTransactions: st
   });
 
   if (object && object.transactions) {
-    const parsedTransactions = parseTransactionsAIResponse(object.transactions);
+    const parsedTransactions = parseTransactionsAIResponse(object.transactions, await getAssets());
 
     return parsedTransactions;
   }
@@ -170,7 +177,8 @@ export const getTransactions = withErrorHandling(async (portfolioId: number) => 
 export const editTransaction = withErrorHandling(
   async (transactionId: number, updatedTransactionData: TransactionSchemaType) => {
     const userId = await requireAuth();
-    const updatedTransaction = validateTransaction(updatedTransactionData);
+    const { transactionSchema } = await getTransactionSchemas();
+    const updatedTransaction = validateTransaction(updatedTransactionData, transactionSchema);
     const { portfolioId, stockSymbol: newSymbol } = updatedTransaction;
     await withPortfolioOwnership(portfolioId, userId);
 

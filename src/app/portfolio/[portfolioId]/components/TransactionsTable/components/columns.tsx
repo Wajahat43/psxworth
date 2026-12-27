@@ -1,7 +1,7 @@
 "use client";
 
 import { TableHeaderCell } from "@/components/ui/table";
-import { assetClassFor } from "@/lib/assetClasses";
+import type { AssetRegistry } from "@/lib/assetClasses";
 import { Transaction } from "@/types";
 import { formatCurrency, formatDate } from "@/utils/helpers/formatHelpers";
 import { isValidPrice } from "@/utils/helpers/helpers";
@@ -50,7 +50,8 @@ export const formatSignedPercentage = (value: number): string => {
 };
 
 export const getTransactionsTableDesktopColumns = (
-  pricesBySymbol: Record<string, number>
+  pricesBySymbol: Record<string, number>,
+  assets: AssetRegistry
 ): ColumnDef<Transaction>[] => [
   {
     accessorKey: "transactionDate",
@@ -97,9 +98,7 @@ export const getTransactionsTableDesktopColumns = (
     enableHiding: false,
     header: ({ column }) => <TableHeaderCell column={column} heading="Symbol" />,
     cell: ({ row }) => {
-      return (
-        <div className="font-medium">{assetClassFor(row.original.stockSymbol).label(row.original.stockSymbol)}</div>
-      );
+      return <div className="font-medium">{assets.get(row.original.stockSymbol).label}</div>;
     },
   },
   {
@@ -108,7 +107,7 @@ export const getTransactionsTableDesktopColumns = (
     cell: ({ row }) => {
       return (
         <div className="font-medium">
-          {assetClassFor(row.original.stockSymbol).quantity.format(row.original.numberOfShares)}
+          {assets.get(row.original.stockSymbol).assetClass.quantity.format(row.original.numberOfShares)}
         </div>
       );
     },
@@ -122,7 +121,7 @@ export const getTransactionsTableDesktopColumns = (
         return (
           <div>
             {formatCurrency(transaction.pricePerShare)}
-            {assetClassFor(transaction.stockSymbol).priceSuffix}
+            {assets.get(transaction.stockSymbol).assetClass.priceSuffix}
           </div>
         );
       } else if (transaction.type === "dividend") {
@@ -179,7 +178,7 @@ export const getTransactionsTableDesktopColumns = (
   },
 ];
 
-export const getTransactionsTableMobileColumns = (): ColumnDef<Transaction>[] => [
+export const getTransactionsTableMobileColumns = (assets: AssetRegistry): ColumnDef<Transaction>[] => [
   {
     accessorKey: "transactionDate",
     enableHiding: false,
@@ -198,7 +197,7 @@ export const getTransactionsTableMobileColumns = (): ColumnDef<Transaction>[] =>
           </div>
           <div className="flex flex-col gap-1">
             <div className="font-bold flex gap-2 items-center">
-              <span>{assetClassFor(row.original.stockSymbol).label(row.original.stockSymbol)} - </span>
+              <span>{assets.get(row.original.stockSymbol).label} - </span>
               <span
                 className={twMerge(
                   "capitalize",
@@ -223,7 +222,7 @@ export const getTransactionsTableMobileColumns = (): ColumnDef<Transaction>[] =>
     accessorFn: (row) => calculateTotalValue(row),
     cell: ({ row }) => {
       const transaction = row.original;
-      const assetClass = assetClassFor(transaction.stockSymbol);
+      const { assetClass } = assets.get(transaction.stockSymbol);
       const totalValue = calculateTotalValue(transaction);
 
       let priceValue = 0;
