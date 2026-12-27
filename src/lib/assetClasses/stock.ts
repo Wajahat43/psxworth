@@ -1,15 +1,7 @@
-import { STOCKS_INFO } from "@/utils/constants/stockSymbols";
 import type { AssetClass } from "./types";
 
-const stocksBySymbol = new Map(STOCKS_INFO.map((stock) => [stock.symbol, stock]));
-
 export const stockAssetClass: AssetClass = {
-  id: "stock",
-  has: (symbol) => stocksBySymbol.has(symbol),
-  options: STOCKS_INFO,
-  label: (symbol) => symbol,
-  name: (symbol) => stocksBySymbol.get(symbol)?.name ?? symbol,
-  sectorName: (symbol, stocksInfo) => stocksInfo.find((info) => info.symbol === symbol)?.sectorName,
+  labelBy: "symbol",
   supportsDividends: true,
   importable: true,
   withoutQuote: "omit",

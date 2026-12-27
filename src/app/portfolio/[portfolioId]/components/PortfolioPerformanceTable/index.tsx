@@ -1,10 +1,14 @@
 "use client";
 
 import { StockDetailedPerformance } from "@/interfaces";
+import { useAssets } from "@/lib/assetClasses/AssetsProvider";
 import useBreakpoint from "@/utils/hooks/useBreakpoints";
 import dynamic from "next/dynamic";
 import React from "react";
-import { portfolioPerformanceTableDesktopColumns, portfolioPerformanceTableMobileColumns } from "./components/Columns";
+import {
+  getPortfolioPerformanceTableDesktopColumns,
+  getPortfolioPerformanceTableMobileColumns,
+} from "./components/Columns";
 import { DataTable } from "./components/DataTable";
 
 interface PortfolioPerformanceTableProps {
@@ -20,6 +24,15 @@ export const PortfolioPerformanceTable = (props: PortfolioPerformanceTableProps)
 
   const [shouldShowFullTable, setShouldShowFullTable] = React.useState(!shouldShowMobileLayout);
 
+  const assets = useAssets();
+  const columns = React.useMemo(
+    () =>
+      shouldShowFullTable
+        ? getPortfolioPerformanceTableDesktopColumns(assets)
+        : getPortfolioPerformanceTableMobileColumns(assets),
+    [assets, shouldShowFullTable]
+  );
+
   const handleToggle = React.useCallback((fullTable: boolean) => {
     setShouldShowFullTable(fullTable);
   }, []);
@@ -27,7 +40,7 @@ export const PortfolioPerformanceTable = (props: PortfolioPerformanceTableProps)
   return (
     <>
       <DataTable
-        columns={shouldShowFullTable ? portfolioPerformanceTableDesktopColumns : portfolioPerformanceTableMobileColumns}
+        columns={columns}
         data={data}
         shouldShowMobileLayout={shouldShowMobileLayout}
         onToggleView={handleToggle}

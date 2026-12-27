@@ -1,5 +1,5 @@
 import { StockDetailedPerformance } from "@/interfaces";
-import { StockInfo } from "@/types";
+import { useAssets } from "@/lib/assetClasses/AssetsProvider";
 import {
   calculateSectorAllocation,
   calculateStockAllocation,
@@ -10,18 +10,12 @@ import { useEtfDetails } from "./useEtfDetails";
 
 interface UseAllocationDataProps {
   stocks: StockDetailedPerformance[];
-  stocksInfo: StockInfo[];
   filters: AllocationFilters;
 }
 
-export const useAllocationData = ({ stocks, stocksInfo, filters }: UseAllocationDataProps) => {
-  const infoMap = new Map(stocksInfo.map((info) => [info.symbol, info]));
-  const etfSymbols = stocks
-    .map((stock) => stock.stockSymbol)
-    .filter((symbol) => {
-      const info = infoMap.get(symbol);
-      return info?.isETF;
-    });
+export const useAllocationData = ({ stocks, filters }: UseAllocationDataProps) => {
+  const assets = useAssets();
+  const etfSymbols = stocks.map((stock) => stock.stockSymbol).filter((symbol) => assets.get(symbol).isETF);
 
   const shouldFetchEtfs = filters.etfExpanded;
   const { data: etfDetails, isPending, error } = useEtfDetails(etfSymbols, shouldFetchEtfs);
@@ -31,13 +25,13 @@ export const useAllocationData = ({ stocks, stocksInfo, filters }: UseAllocation
 
   let allocationResult: { data: AllocationItem[]; totalAmount: number } = { data: [], totalAmount: 0 };
   if (filters.viewMode === "stocks" && filters.etfExpanded) {
-    allocationResult = calculateStockAllocation(mergedStocks, filters);
+    allocationResult = calculateStockAllocation(mergedStocks, assets, filters);
   } else if (filters.viewMode === "sectors" && filters.etfExpanded) {
-    allocationResult = calculateSectorAllocation(mergedStocks, stocksInfo, filters);
+    allocationResult = calculateSectorAllocation(mergedStocks, assets, filters);
   } else if (filters.viewMode === "stocks") {
-    allocationResult = calculateStockAllocation(stocks, filters);
+    allocationResult = calculateStockAllocation(stocks, assets, filters);
   } else {
-    allocationResult = calculateSectorAllocation(stocks, stocksInfo, filters);
+    allocationResult = calculateSectorAllocation(stocks, assets, filters);
   }
 
   return {

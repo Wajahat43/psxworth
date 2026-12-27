@@ -1,17 +1,9 @@
 import type { AssetClass } from "./types";
 
-const GOLD_SYMBOL = "XAU";
-const GOLD_NAME = "Gold (24K)";
-
 const formatWeight = (weight: number) => `${weight.toLocaleString(undefined, { maximumSignificantDigits: 7 })} tola`;
 
 export const goldAssetClass: AssetClass = {
-  id: "gold",
-  has: (symbol) => symbol === GOLD_SYMBOL,
-  options: [{ symbol: GOLD_SYMBOL, name: GOLD_NAME }],
-  label: () => GOLD_NAME,
-  name: () => GOLD_NAME,
-  sectorName: () => "Gold",
+  labelBy: "name",
   supportsDividends: false,
   importable: false,
   withoutQuote: "cost",

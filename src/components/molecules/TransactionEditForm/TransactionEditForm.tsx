@@ -9,7 +9,7 @@ import {
   TransactionTypeSelector,
 } from "@/app/portfolio/[portfolioId]/components/TransactionForm/components/TransactionFormFields";
 import { FormField } from "@/components/ui/form";
-import { assetClassFor } from "@/lib/assetClasses";
+import { useAssets } from "@/lib/assetClasses/AssetsProvider";
 import { TransactionSchemaType } from "@/types";
 import React from "react";
 import { Control, UseFormWatch, useFormContext } from "react-hook-form";
@@ -24,7 +24,7 @@ export function TransactionEditForm({ transaction, control, watch }: Transaction
   "use no memo";
   const { setValue } = useFormContext<TransactionSchemaType>();
   const stockSymbol = watch("stockSymbol");
-  const assetClass = assetClassFor(stockSymbol ?? "");
+  const { assetClass } = useAssets().get(stockSymbol ?? "");
   const isDividend = transaction.type === "dividend";
 
   return (

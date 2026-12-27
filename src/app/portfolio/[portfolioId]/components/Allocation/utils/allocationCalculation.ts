@@ -1,17 +1,16 @@
 import { StockDetailedPerformance } from "@/interfaces";
-import { assetClassFor } from "@/lib/assetClasses";
-import { StockInfo } from "@/types";
+import type { AssetRegistry } from "@/lib/assetClasses";
 import { AggregatedEtfCash, AllocationFilters, EtfDetailsWithPrice, SectorAllocation } from "./types";
 
 export function calculateSectorAllocation(
   stocks: StockDetailedPerformance[],
-  stocksInfo: StockInfo[],
+  assets: AssetRegistry,
   filters: AllocationFilters
 ) {
   const sectorMap = new Map<string, SectorAllocation>();
 
   stocks.forEach((stock) => {
-    const sectorName = assetClassFor(stock.stockSymbol).sectorName(stock.stockSymbol, stocksInfo);
+    const sectorName = assets.get(stock.stockSymbol).sector;
     if (sectorName === undefined) return;
 
     const amount = filters.view === "value" ? stock.currentValue : stock.totalCost;
@@ -42,7 +41,11 @@ export function calculateSectorAllocation(
   return { data, totalAmount };
 }
 
-export function calculateStockAllocation(stocks: StockDetailedPerformance[], filters: AllocationFilters) {
+export function calculateStockAllocation(
+  stocks: StockDetailedPerformance[],
+  assets: AssetRegistry,
+  filters: AllocationFilters
+) {
   const totalAmount = stocks.reduce((sum, stock) => {
     const amount = filters.view === "value" ? stock.currentValue : stock.totalCost;
     return sum + amount;
@@ -52,7 +55,7 @@ export function calculateStockAllocation(stocks: StockDetailedPerformance[], fil
     .map((stock) => {
       const amount = filters.view === "value" ? stock.currentValue : stock.totalCost;
       return {
-        name: assetClassFor(stock.stockSymbol).label(stock.stockSymbol),
+        name: assets.get(stock.stockSymbol).label,
         totalAmount: amount,
         percentage: totalAmount > 0 ? (amount / totalAmount) * 100 : 0,
       };

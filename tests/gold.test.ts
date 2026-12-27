@@ -5,12 +5,18 @@ import {
 } from "@/actions/portfolioPerformance/helpers";
 import { calculateSectorAllocation } from "@/app/portfolio/[portfolioId]/components/Allocation/utils/allocationCalculation";
 import type { StockPerformance } from "@/db/schema";
-import { importTransactionSchema, transactionSchema } from "@/types/transactionTypes";
+import { createAssetRegistry } from "@/lib/assetClasses";
+import { createTransactionSchemas } from "@/types/transactionTypes";
 import { exportTransactionsToCSV } from "@/utils/helpers/exportTransactionsHelpers";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
 const GOLD_SYMBOL = "XAU";
+const assets = createAssetRegistry([
+  { symbol: GOLD_SYMBOL, assetType: "gold", name: "Gold (24K)", sector: "Gold", isETF: false },
+  { symbol: "OGDC", assetType: "stock", name: "Oil & Gas Development Company", sector: "OIL & GAS", isETF: false },
+]);
+const { transactionSchema, importTransactionSchema } = createTransactionSchemas(assets);
 
 const trade = {
   type: "buy",
@@ -44,6 +50,7 @@ test("only gold accepts fractional quantities, and gold rejects dividends and bu
   assert.equal(transactionSchema.safeParse({ ...trade, type: "dividend", dividendPerShare: 10 }).success, false);
   assert.equal(transactionSchema.safeParse({ ...trade, stockSymbol: "OGDC" }).success, false);
   assert.equal(importTransactionSchema.safeParse(trade).success, false);
+  assert.equal(transactionSchema.safeParse({ ...trade, stockSymbol: "NOPE", numberOfShares: 4 }).success, false);
 });
 
 test("gold is valued at the latest quote, and at cost when no quote exists", () => {
@@ -54,17 +61,18 @@ test("gold is valued at the latest quote, and at cost when no quote exists", () 
   const quoted = calculateHoldingPerformance(
     position,
     { symbol: GOLD_SYMBOL, price: 420_000, updatedAt: new Date("2026-12-01T00:00:00Z") },
-    410_000
+    410_000,
+    assets
   );
   assert.equal(quoted?.currentValue, 52_500);
   assert.equal(quoted?.todayPnL, 1_250);
 
-  const unquoted = calculateHoldingPerformance(position, undefined, undefined);
+  const unquoted = calculateHoldingPerformance(position, undefined, undefined, assets);
   assert.ok(unquoted);
   assert.equal(unquoted.currentValue, position.totalCost);
   assert.equal(unquoted.todayPnL, null);
   const filters = { view: "value", viewMode: "stocks", etfExpanded: false } as const;
-  assert.equal(calculateSectorAllocation([unquoted], [], filters).data[0].sectorName, "Gold");
+  assert.equal(calculateSectorAllocation([unquoted], assets, filters).data[0].sectorName, "Gold");
 });
 
 test("a full sale clears floating-point rounding residue", () => {
@@ -79,6 +87,16 @@ test("a full sale clears floating-point rounding residue", () => {
 test("CSV export keeps the old columns unless the portfolio holds gold", () => {
   const gold = { ...transactionSchema.parse(trade), id: 1 };
   const stock = { ...transactionSchema.parse({ ...trade, stockSymbol: "OGDC", numberOfShares: 4 }), id: 2 };
-  assert.match(exportTransactionsToCSV([gold, stock], { currencyFormat: "raw" }), /"XAU","0.125","tola","400000.5"/);
-  assert.match(exportTransactionsToCSV([stock]), /"Number of Shares","Price per Share"/);
+  assert.match(
+    exportTransactionsToCSV([gold, stock], assets, { currencyFormat: "raw" }),
+    /"XAU","0.125","tola","400000.5"/
+  );
+  assert.match(exportTransactionsToCSV([stock], assets), /"Number of Shares","Price per Share"/);
+});
+
+test("a held symbol missing from the instruments table is still valued as a stock", () => {
+  const position = { ...emptyPerformance, stockSymbol: "DELISTED", totalShares: 10, totalCost: 100, averageCost: 10 };
+  const quote = { symbol: "DELISTED", price: 12, updatedAt: new Date("2026-12-01T00:00:00Z") };
+  assert.equal(calculateHoldingPerformance(position, quote, 11, assets)?.currentValue, 120);
+  assert.equal(assets.get("DELISTED").label, "DELISTED");
 });

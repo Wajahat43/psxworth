@@ -3,6 +3,8 @@ import { getDetailedPortfolioPerformance } from "@/actions/portfolioPerformance/
 import CommunityPromptHandler from "@/components/organisms/CommunityJoinPrompt/CommunityPromptHandler";
 import { Button } from "@/components/ui/button";
 import { Portfolio } from "@/db/schema";
+import { AssetsProvider } from "@/lib/assetClasses/AssetsProvider";
+import { getInstruments } from "@/lib/assetClasses/server";
 import { Metadata } from "next";
 import { PortfolioCookieSetter } from "./components/PortfolioCookieSetter";
 import { PortfolioPageTabs } from "./components/PortfolioPageTabs";
@@ -43,9 +45,10 @@ export default async function PortfolioPage({ params }: PortfolioPageProps) {
     );
   }
 
-  const [performanceResponse, portfoliosListResponse] = await Promise.all([
+  const [performanceResponse, portfoliosListResponse, instruments] = await Promise.all([
     getDetailedPortfolioPerformance(portfolioId),
     getPortfolios(),
+    getInstruments(),
   ]);
 
   //First handle performance response
@@ -117,7 +120,9 @@ export default async function PortfolioPage({ params }: PortfolioPageProps) {
   return (
     <main className="mx-auto flex h-full min-h-0 flex-col px-0 pt-0 pb-0">
       <PortfolioCookieSetter portfolioId={portfolioId} />
-      <PortfolioPageTabs portfolioPerformance={performanceResponse.data ?? []} portfolioId={portfolioId} />
+      <AssetsProvider instruments={instruments}>
+        <PortfolioPageTabs portfolioPerformance={performanceResponse.data ?? []} portfolioId={portfolioId} />
+      </AssetsProvider>
       <CommunityPromptHandler />
     </main>
   );

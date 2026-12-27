@@ -1,13 +1,13 @@
 "use client";
 
 import { Form, FormField } from "@/components/ui/form";
-import { assetClassFor } from "@/lib/assetClasses";
+import { useAssets } from "@/lib/assetClasses/AssetsProvider";
 import {
   BuyTransactionSchemaType,
   SellTransactionSchemaType,
   DividendTransactionSchemaType,
   Transaction,
-  transactionSchema,
+  createTransactionSchemas,
   DividendTransaction,
   BuyTransaction,
   SellTransaction,
@@ -15,6 +15,7 @@ import {
 import { toLocalDate } from "@/types/localDate";
 import { useTransactions } from "@/utils/hooks/useTransactionData";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { StockSelect } from "../components/StockSelect";
 import {
@@ -63,6 +64,8 @@ export default function TransactionForm(props: TransactionFormProps) {
     type: editTransactionType,
     ...priceOrDividend,
   };
+  const assets = useAssets();
+  const { transactionSchema } = useMemo(() => createTransactionSchemas(assets), [assets]);
   const form = useForm<BuyTransactionSchemaType | SellTransactionSchemaType | DividendTransactionSchemaType>({
     resolver: zodResolver(transactionSchema),
     defaultValues: baseDefaults,
@@ -71,7 +74,7 @@ export default function TransactionForm(props: TransactionFormProps) {
 
   const transactionType = form.watch("type");
   const stockSymbol = form.watch("stockSymbol");
-  const assetClass = assetClassFor(stockSymbol ?? "");
+  const { assetClass } = assets.get(stockSymbol ?? "");
   const isDividend = transactionType === "dividend";
 
   const onSubmit = async (

@@ -1,4 +1,3 @@
-export type { StockInfo } from "@/types/stocksTypes";
 export type { LocalDate } from "@/types/localDate";
 export type { AllocationViewType } from "@/types/portfolioTypes";
 export type { SuccessResponse, ErrorResponse, ServerFunctionResponse, FormState } from "@/types/actionTypes";
@@ -14,8 +13,7 @@ export type {
 } from "@/types/transactionTypes";
 
 export {
-  transactionSchema,
-  importTransactionSchema,
+  createTransactionSchemas,
   buyTransactionSchema,
   sellTransactionSchema,
   dividendTransactionSchema,

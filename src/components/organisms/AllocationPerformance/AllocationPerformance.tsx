@@ -2,19 +2,17 @@
 
 import { AllocationPerformanceHeader, AllocationPerformanceChart, type ScatterPoint } from "@/components/molecules";
 import { StockDetailedPerformance } from "@/interfaces";
-import { assetClassFor } from "@/lib/assetClasses";
-import { StockInfo } from "@/types";
-import { STOCKS_INFO } from "@/utils/constants/stockSymbols";
+import { useAssets } from "@/lib/assetClasses/AssetsProvider";
 import { useMemo, useState } from "react";
 
 type ViewMode = "stocks" | "sectors";
 
 export interface AllocationPerformanceProps {
   stocks: StockDetailedPerformance[];
-  stocksInfo?: StockInfo[];
 }
 
-export const AllocationPerformance = ({ stocks, stocksInfo = STOCKS_INFO }: AllocationPerformanceProps) => {
+export const AllocationPerformance = ({ stocks }: AllocationPerformanceProps) => {
+  const assets = useAssets();
   const [viewMode, setViewMode] = useState<ViewMode>("stocks");
   const [includeDividends, setIncludeDividends] = useState<boolean>(true);
 
@@ -31,7 +29,7 @@ export const AllocationPerformance = ({ stocks, stocksInfo = STOCKS_INFO }: Allo
     if (viewMode === "stocks") {
       return stocks
         .map((s) => ({
-          name: assetClassFor(s.stockSymbol).label(s.stockSymbol),
+          name: assets.get(s.stockSymbol).label,
           x: (s.currentValue / totalValue) * 100,
           y: getReturnPct(s),
         }))
@@ -41,9 +39,8 @@ export const AllocationPerformance = ({ stocks, stocksInfo = STOCKS_INFO }: Allo
     const bySector = new Map<string, { valueSum: number; weightedReturnSum: number }>();
 
     for (const s of stocks) {
-      const sectorName = assetClassFor(s.stockSymbol).sectorName(s.stockSymbol, stocksInfo);
-      if (sectorName === undefined) continue;
-      const sector = sectorName || "Unknown";
+      const { sector } = assets.get(s.stockSymbol);
+      if (sector === undefined) continue;
       const value = s.currentValue || 0;
       const ret = getReturnPct(s) || 0;
 
@@ -60,7 +57,7 @@ export const AllocationPerformance = ({ stocks, stocksInfo = STOCKS_INFO }: Allo
         return { name: sector, x: alloc, y: weightedPct };
       })
       .filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y));
-  }, [stocks, stocksInfo, viewMode, includeDividends]);
+  }, [stocks, assets, viewMode, includeDividends]);
 
   return (
     <div className="rounded-t-xl rounded-b-2xl border border-slate-700 shadow-sm text-gray-100">

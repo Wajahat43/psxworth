@@ -1,6 +1,5 @@
 "use client";
 
-import { STOCKS_INFO } from "@/utils/constants/stockSymbols";
 import { useState } from "react";
 import { AllocationChart } from "./components/AllocationChart";
 import { AllocationHeader } from "./components/AllocationHeader";
@@ -17,7 +16,6 @@ export const AllocationPage = ({ stocks }: AllocationProps) => {
 
   const { data, totalAmount, isPending, error } = useAllocationData({
     stocks,
-    stocksInfo: STOCKS_INFO,
     filters,
   });
   const manyItems = data.length > 15;

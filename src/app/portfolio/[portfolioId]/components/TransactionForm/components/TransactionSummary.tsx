@@ -1,6 +1,6 @@
 "use client";
 
-import { assetClassFor } from "@/lib/assetClasses";
+import { useAssets } from "@/lib/assetClasses/AssetsProvider";
 import { formatCurrency } from "@/utils/helpers/formatHelpers";
 
 interface TransactionSummaryProps {
@@ -22,8 +22,7 @@ export function TransactionSummary({
   commissionAndTaxes,
   isCommissionPercentage,
 }: TransactionSummaryProps) {
-  const assetClass = assetClassFor(stockSymbol);
-  const stockName = assetClass.name(stockSymbol);
+  const { assetClass, name: stockName } = useAssets().get(stockSymbol);
 
   // Check if we have enough data to show summary
   const hasValidData =
