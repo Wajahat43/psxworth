@@ -1,19 +1,15 @@
-import { coerceToLocalDateDate } from "@/types/localDate";
+import { useAssets } from "@/lib/assetClasses/AssetsProvider";
 import { BuyTransaction, DividendTransaction, SellTransaction, TransactionSchemaType } from "@/types";
-import { STOCKS_INFO } from "@/utils/constants/stockSymbols";
+import { coerceToLocalDateDate } from "@/types/localDate";
 import { formatCurrency, formatPercentage } from "@/utils/helpers/formatHelpers";
 import React from "react";
 
-const isValidStockSymbol = (symbol: string) => {
-  if (!symbol) return false;
-  return STOCKS_INFO.some((stock) => stock.symbol === symbol);
-};
-
-const displayStockSymbol = (symbol: string) => {
+const StockSymbol = ({ symbol }: { symbol: string }) => {
+  const assets = useAssets();
   if (!symbol) {
     return <span className="text-red-500">MISSING Stock Symbol</span>;
   }
-  if (!isValidStockSymbol(symbol)) {
+  if (!assets.has(symbol)) {
     return <span className="text-red-500">Invalid ({symbol})</span>;
   }
   return <>{symbol}</>;
@@ -71,7 +67,7 @@ export const TransactionSummary: React.FC<TransactionSummaryProps> = ({ transact
     const totalValue = pricePerShare * numberOfShares + totalCommission;
     return (
       <p className="text-sm text-muted-foreground mt-2">
-        Buy {displaySharesValue(numberOfShares)} shares of {displayStockSymbol(stockSymbol)} at{" "}
+        Buy {displaySharesValue(numberOfShares)} shares of <StockSymbol symbol={stockSymbol} /> at{" "}
         {displayValue("Price per Share", pricePerShare, formatCurrency)} with{" "}
         {isCommissionPercentage && commissionAndTaxes
           ? formatPercentage(commissionAndTaxes)
@@ -84,7 +80,7 @@ export const TransactionSummary: React.FC<TransactionSummaryProps> = ({ transact
     const totalValue = pricePerShare * numberOfShares - totalCommission;
     return (
       <p className="text-sm text-muted-foreground mt-2">
-        Sell {displaySharesValue(numberOfShares)} shares of {displayStockSymbol(stockSymbol)}
+        Sell {displaySharesValue(numberOfShares)} shares of <StockSymbol symbol={stockSymbol} />
         {pricePerShare ? <> at {displayValue("Price per Share", pricePerShare, formatCurrency)}</> : ""} with{" "}
         {isCommissionPercentage && commissionAndTaxes
           ? formatPercentage(commissionAndTaxes)
@@ -98,12 +94,13 @@ export const TransactionSummary: React.FC<TransactionSummaryProps> = ({ transact
     return (
       <p className="text-sm text-muted-foreground mt-2">
         Received {displayValue("Dividend per Share", dividendPerShare, formatCurrency)} dividend per share for{" "}
-        {displayStockSymbol(stockSymbol)}
+        <StockSymbol symbol={stockSymbol} />
         {numberOfShares !== undefined && numberOfShares !== null && String(numberOfShares).trim() !== "" ? (
           <> ({displaySharesValue(numberOfShares)} shares)</>
         ) : (
           ""
-        )} with{" "}
+        )}{" "}
+        with{" "}
         {isCommissionPercentage && commissionAndTaxes
           ? formatPercentage(commissionAndTaxes)
           : formatCurrency(totalCommission)}{" "}
@@ -114,7 +111,7 @@ export const TransactionSummary: React.FC<TransactionSummaryProps> = ({ transact
 
   return (
     <p className="text-sm text-muted-foreground">
-      {displayValue("Transaction Type", type)} transaction for {displayStockSymbol(stockSymbol)}
+      {displayValue("Transaction Type", type)} transaction for <StockSymbol symbol={stockSymbol} />
     </p>
   );
 };

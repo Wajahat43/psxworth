@@ -1,7 +1,7 @@
 import type { StockPrice } from "@/actions/stockPrice/interfaces/stockPriceInterfaces";
 import { StockPerformance } from "@/db/schema";
 import { StockDetailedPerformance } from "@/interfaces";
-import { assetClassFor } from "@/lib/assetClasses";
+import type { AssetRegistry } from "@/lib/assetClasses";
 import { BuyTransaction, DividendTransaction, SellTransaction } from "@/types";
 import { isValidPrice } from "@/utils/helpers/helpers";
 
@@ -59,7 +59,8 @@ export const calculateDetailedPortfolioPerformance = (
 export function calculateHoldingPerformance(
   performance: StockPerformance,
   quote: StockPrice | undefined,
-  previousClose: number | undefined
+  previousClose: number | undefined,
+  assets: AssetRegistry
 ): StockDetailedPerformance | null {
   if (quote && isValidPrice(quote.price)) {
     return {
@@ -67,7 +68,7 @@ export function calculateHoldingPerformance(
       quoteDate: new Date(quote.updatedAt).toISOString().slice(0, 10),
     };
   }
-  if (assetClassFor(performance.stockSymbol).withoutQuote === "cost") {
+  if (assets.get(performance.stockSymbol).assetClass.withoutQuote === "cost") {
     return { ...calculateDetailedPortfolioPerformance(performance.averageCost, performance), quoteDate: null };
   }
   return null;

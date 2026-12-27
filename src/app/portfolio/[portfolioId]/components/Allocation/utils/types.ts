@@ -1,10 +1,8 @@
 import { ToggleProps } from "@/components/ui/toggle";
 import { StockDetailedPerformance } from "@/interfaces";
-import { StockInfo } from "@/types";
 
 export interface AllocationProps {
   stocks: StockDetailedPerformance[];
-  stocksInfo?: StockInfo[];
 }
 
 export interface AllocationItem {

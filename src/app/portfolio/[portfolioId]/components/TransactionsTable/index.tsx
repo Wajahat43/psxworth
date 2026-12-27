@@ -1,6 +1,7 @@
 "use client";
 
 import { stockPriceQueries } from "@/features/stockPrices/queries";
+import { useAssets } from "@/lib/assetClasses/AssetsProvider";
 import { Transaction } from "@/types";
 import useBreakpoint from "@/utils/hooks/useBreakpoints";
 import { useTransactions } from "@/utils/hooks/useTransactionData";
@@ -44,11 +45,12 @@ export const TransactionsTable = (props: TransactionsTableProps) => {
     setShouldShowFullTable(fullTable);
   };
 
+  const assets = useAssets();
   const pricesBySymbol = pricesQuery.data ?? {};
   const allTransactions = (transactions.data as Transaction[]) || [];
   const columns = shouldShowFullTable
-    ? getTransactionsTableDesktopColumns(pricesBySymbol)
-    : getTransactionsTableMobileColumns();
+    ? getTransactionsTableDesktopColumns(pricesBySymbol, assets)
+    : getTransactionsTableMobileColumns(assets);
   const errorMessage = transactions.error instanceof Error ? transactions.error.message : "Unable to load transactions";
 
   const renderMobileSubRow = (transaction: Transaction) => {

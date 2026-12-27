@@ -6,7 +6,8 @@ import {
 } from "@/components/animate-ui/components/animate/tooltip";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { importTransactionSchema, TransactionSchemaType } from "@/types";
+import { useAssets } from "@/lib/assetClasses/AssetsProvider";
+import { createTransactionSchemas, TransactionSchemaType } from "@/types";
 import { toLocalDate } from "@/types/localDate";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Edit3, Check, Plus, Loader2, CheckCircle, AlertCircle, Trash2 } from "lucide-react";
@@ -48,6 +49,8 @@ export function TransactionPreviewCard({
     defaultValue.transactionDate = toLocalDate(transactionState.transactionDate);
   }
 
+  const assets = useAssets();
+  const { importTransactionSchema } = React.useMemo(() => createTransactionSchemas(assets), [assets]);
   const hookForm = useForm<TransactionSchemaType>({
     resolver: zodResolver(importTransactionSchema),
     defaultValues: defaultValue,

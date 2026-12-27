@@ -2,8 +2,8 @@
 
 import { dataDb } from "@/db";
 import { etfBaskets, etfBasketHoldings } from "@/db/datadb-schema";
+import { getAssets } from "@/lib/assetClasses/server";
 import { ServerFunctionResponse } from "@/types";
-import { STOCKS_INFO } from "@/utils/constants/stockSymbols";
 import { eq } from "drizzle-orm";
 import { unstable_cache } from "next/cache";
 import { getLatestAllStocksPrices } from "../stockPrice/stockPriceActions";
@@ -41,7 +41,7 @@ export const getEtfDetailsMultiple = withErrorHandling(
         status: allPrices.status,
       };
     }
-    const stockSymbolMaps = new Map(STOCKS_INFO.map((stock) => [stock.symbol, stock]));
+    const assets = await getAssets();
     const priceMap = new Map(
       Object.entries(allPrices.data ?? {}).map(([symbol, price]) => [symbol, (price as { price?: number }).price ?? 0])
     );
@@ -51,7 +51,7 @@ export const getEtfDetailsMultiple = withErrorHandling(
       holdings: result.holdings.map((holding) => ({
         ...holding,
         price: priceMap.get(holding.holdingSymbol) ?? 0,
-        sector: stockSymbolMaps.get(holding.holdingSymbol)?.sectorName ?? "",
+        sector: assets.get(holding.holdingSymbol).sector ?? "",
       })),
     }));
 

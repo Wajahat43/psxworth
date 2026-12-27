@@ -1,4 +1,4 @@
-import { assetClassFor, isPortfolioSymbol } from "@/lib/assetClasses";
+import type { AssetRegistry } from "@/lib/assetClasses";
 import { LocalDate, coerceLocalDateSchema } from "@/types/localDate";
 import { MAXIMUM_NUMBER_VALUE } from "@/utils/constants/constants";
 import { createPositiveNumberSchema } from "@/utils/helpers/zodHelpers";
@@ -14,10 +14,7 @@ const baseTransactionSchema = z.object({
     .min(1, {
       message: "Stock symbol is required",
     })
-    .transform((val) => val.toUpperCase())
-    .refine(isPortfolioSymbol, {
-      message: "Invalid stock symbol",
-    }),
+    .transform((val) => val.toUpperCase()),
   commissionAndTaxes: z.coerce.number().max(MAXIMUM_NUMBER_VALUE).optional(),
 
   isCommissionPercentage: z.union([
@@ -62,26 +59,33 @@ export const dividendTransactionSchema = baseTransactionSchema.extend({
   }),
 });
 
-export const transactionSchema = z
-  .discriminatedUnion("type", [buyTransactionSchema, sellTransactionSchema, dividendTransactionSchema])
-  .superRefine((transaction, ctx) => {
-    const assetClass = assetClassFor(transaction.stockSymbol);
-    if (transaction.type === "dividend" && !assetClass.supportsDividends) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["type"],
-        message: `${assetClass.name(transaction.stockSymbol)} does not pay dividends`,
-      });
-    }
-    if (transaction.numberOfShares <= 0 || transaction.numberOfShares < assetClass.quantity.min) {
-      ctx.addIssue({ code: "custom", path: ["numberOfShares"], message: assetClass.quantity.minMessage });
-    }
-  });
+export function createTransactionSchemas(assets: AssetRegistry) {
+  const listedSymbol = {
+    stockSymbol: baseTransactionSchema.shape.stockSymbol.refine(assets.has, { message: "Invalid stock symbol" }),
+  };
+  const transactionSchema = z
+    .discriminatedUnion("type", [
+      buyTransactionSchema.extend(listedSymbol),
+      sellTransactionSchema.extend(listedSymbol),
+      dividendTransactionSchema.extend(listedSymbol),
+    ])
+    .superRefine((transaction, ctx) => {
+      const { name, assetClass } = assets.get(transaction.stockSymbol);
+      if (transaction.type === "dividend" && !assetClass.supportsDividends) {
+        ctx.addIssue({ code: "custom", path: ["type"], message: `${name} does not pay dividends` });
+      }
+      if (transaction.numberOfShares <= 0 || transaction.numberOfShares < assetClass.quantity.min) {
+        ctx.addIssue({ code: "custom", path: ["numberOfShares"], message: assetClass.quantity.minMessage });
+      }
+    });
 
-export const importTransactionSchema = transactionSchema.refine(
-  ({ stockSymbol }) => assetClassFor(stockSymbol).importable,
-  { path: ["stockSymbol"], message: "This holding cannot be imported" }
-);
+  const importTransactionSchema = transactionSchema.refine(
+    ({ stockSymbol }) => assets.get(stockSymbol).assetClass.importable,
+    { path: ["stockSymbol"], message: "This holding cannot be imported" }
+  );
+
+  return { transactionSchema, importTransactionSchema };
+}
 
 // Types
 export type BuyTransactionSchemaType = z.infer<typeof buyTransactionSchema>;
@@ -98,7 +102,7 @@ export type DividendTransaction = DividendTransactionSchemaType & {
   id: number;
 };
 
-export type TransactionSchemaType = z.infer<typeof transactionSchema>;
+export type TransactionSchemaType = z.infer<ReturnType<typeof createTransactionSchemas>["transactionSchema"]>;
 export type Transaction = TransactionSchemaType & {
   id: number;
 };

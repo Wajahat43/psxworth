@@ -1,6 +1,6 @@
 "use client";
 
-import { assetClassFor } from "@/lib/assetClasses";
+import { useAssets } from "@/lib/assetClasses/AssetsProvider";
 import type { ApexOptions } from "apexcharts";
 import { Loader2 } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -91,9 +91,10 @@ export function HistoricalReturnsChart({ portfolioId }: HistoricalReturnsChartPr
 
   const hasData = data.length > 0;
   const chartedSymbols = scope === "portfolio" ? availableStocks : [effectiveSelectedStock];
+  const assets = useAssets();
   const costValuedLabels = chartedSymbols
-    .filter((symbol) => assetClassFor(symbol).withoutQuote === "cost")
-    .map((symbol) => assetClassFor(symbol).label(symbol));
+    .filter((symbol) => assets.get(symbol).assetClass.withoutQuote === "cost")
+    .map((symbol) => assets.get(symbol).label);
 
   // Prevent wheel zoom on the chart while allowing page scroll
   useLayoutEffect(() => {

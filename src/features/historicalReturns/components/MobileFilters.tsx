@@ -3,7 +3,7 @@
 import { FiltersDrawer } from "@/components/molecules/FiltersDrawer";
 import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { assetClassFor } from "@/lib/assetClasses";
+import { useAssets } from "@/lib/assetClasses/AssetsProvider";
 import { useState } from "react";
 import { returnTypeLabels, scopeLabels } from "../shared/constants";
 import { ReturnType, Scope, DateRange } from "../shared/types";
@@ -32,6 +32,7 @@ export function MobileFilters({
   dateRange,
   onDateRangeChange,
 }: MobileFiltersProps) {
+  const assets = useAssets();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
   // Check if any filters are active (non-default values)
@@ -97,7 +98,7 @@ export function MobileFilters({
             <SelectContent className="bg-slate-800 border-slate-600">
               {availableStocks.map((symbol) => (
                 <SelectItem key={symbol} value={symbol} className="text-gray-100 hover:bg-slate-700">
-                  {assetClassFor(symbol).label(symbol)}
+                  {assets.get(symbol).label}
                 </SelectItem>
               ))}
             </SelectContent>

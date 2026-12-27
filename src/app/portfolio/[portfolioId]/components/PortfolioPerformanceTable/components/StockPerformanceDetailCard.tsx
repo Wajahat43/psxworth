@@ -1,5 +1,5 @@
 import { StockDetailedPerformance } from "@/interfaces";
-import { assetClassFor } from "@/lib/assetClasses";
+import { useAssets } from "@/lib/assetClasses/AssetsProvider";
 
 interface StockPerformanceDetailCardProps {
   stockPerformance: StockDetailedPerformance;
@@ -7,13 +7,13 @@ interface StockPerformanceDetailCardProps {
 
 export const StockPerformanceDetailCard = (props: StockPerformanceDetailCardProps) => {
   const { stockPerformance: data } = props;
-  const assetClass = assetClassFor(data.stockSymbol);
+  const { assetClass, label } = useAssets().get(data.stockSymbol);
   return (
     <div className="bg-slate-800 rounded-lg shadow-lg p-3 border border-slate-700 ">
       <div className="flex flex-col gap-4">
         {/* Header with stock symbol and basic info */}
         <div className="flex justify-between items-center border-b border-slate-700 pb-3">
-          <h3 className="text-lg font-semibold text-gray-100">{assetClass.label(data.stockSymbol)}</h3>
+          <h3 className="text-lg font-semibold text-gray-100">{label}</h3>
         </div>
 
         {/* Details grid */}
