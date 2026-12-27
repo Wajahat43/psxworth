@@ -1,4 +1,6 @@
-import { boolean, date, integer, numeric, pgTable, text, timestamp, unique } from "drizzle-orm/pg-core";
+import { boolean, date, integer, numeric, pgEnum, pgTable, text, timestamp, unique } from "drizzle-orm/pg-core";
+
+export const transactionCreationSource = pgEnum("transaction_creation_source", ["manual", "payout"]);
 
 export const portfolioTable = pgTable("portfolioTable", {
   id: integer("id").primaryKey().generatedByDefaultAsIdentity(),
@@ -25,6 +27,7 @@ export const transactionTable = pgTable("transactionTable", {
   commissionAndTaxes: numeric("commission_and_taxes", { mode: "number" }),
   isCommissionPercentage: boolean("is_commission_percentage").notNull(),
   note: text("note"),
+  creationSource: transactionCreationSource("creation_source").notNull().default("manual"),
   createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
 });
