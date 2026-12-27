@@ -95,6 +95,8 @@ export const getTransactionsTableDesktopColumns = (
   },
   {
     accessorKey: "stockSymbol",
+    sortingFn: (a, b) =>
+      assets.get(a.original.stockSymbol).label.localeCompare(assets.get(b.original.stockSymbol).label),
     enableHiding: false,
     header: ({ column }) => <TableHeaderCell column={column} heading="Symbol" />,
     cell: ({ row }) => {

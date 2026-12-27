@@ -34,6 +34,7 @@ interface PerformanceProps {
 }
 
 export const PerformanceBarChart = ({ data }: PerformanceProps) => {
+  const assets = useAssets();
   const [includeDividends, setIncludeDividends] = useState(false);
   const [metricMode, setMetricMode] = useState<PerformanceMetricMode>("cumulative");
   const [sortBy, setSortBy] = useState<PerformanceSortOption>("profit-desc");
@@ -65,22 +66,21 @@ export const PerformanceBarChart = ({ data }: PerformanceProps) => {
             (effectiveIncludeDividends ? b.totalProfitWithDividendsPercentage : b.totalProfitPercentage)
           );
         case "symbol-asc":
-          return a.stockSymbol.localeCompare(b.stockSymbol);
+          return assets.get(a.stockSymbol).label.localeCompare(assets.get(b.stockSymbol).label);
         case "symbol-desc":
-          return b.stockSymbol.localeCompare(a.stockSymbol);
+          return assets.get(b.stockSymbol).label.localeCompare(assets.get(a.stockSymbol).label);
         default:
           return 0;
       }
     });
     return sorted;
-  }, [data, sortBy, effectiveIncludeDividends, isTodayMode]);
+  }, [data, sortBy, effectiveIncludeDividends, isTodayMode, assets]);
 
-  const assets = useAssets();
   const series = [
     {
       name: isTodayMode ? "Today's Return" : "Total Return",
       data: sortedData.map((stock) => ({
-        x: assets.get(stock.stockSymbol).label,
+        x: assets.get(stock.stockSymbol).shortLabel,
         y: isTodayMode
           ? (stock.todayPnLPercentage ?? null)
           : effectiveIncludeDividends

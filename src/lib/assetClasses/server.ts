@@ -14,6 +14,8 @@ export const getInstruments = unstable_cache(
         assetType: instrumentsTable.assetType,
         name: instrumentsTable.name,
         sector: instrumentsTable.sector,
+        issuer: instrumentsTable.issuer,
+        category: instrumentsTable.category,
         isETF: instrumentsTable.isETF,
       })
       .from(instrumentsTable)

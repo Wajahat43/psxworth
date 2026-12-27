@@ -54,7 +54,7 @@ export function DataTableFilters({ data, onFilterChange, activeFilters }: DataTa
     data.forEach((transaction) => {
       symbols.add(transaction.stockSymbol);
     });
-    return Array.from(symbols).sort();
+    return Array.from(symbols).sort((a, b) => assets.get(a).label.localeCompare(assets.get(b).label));
   })();
 
   const toggleTypeFilter = (type: string) => {

@@ -23,7 +23,11 @@ interface ExportMetadata {
 /**
  * Converts a transaction to CSV row format
  */
-function transactionToCSVRow(transaction: Transaction, options: ExportOptions, unit?: string): string[] {
+function transactionToCSVRow(
+  transaction: Transaction,
+  options: ExportOptions,
+  holding?: { name: string; unit: string }
+): string[] {
   const { dateFormat = "formatted", currencyFormat = "formatted" } = options;
 
   const formatValue = (value: number | null | undefined) => {
@@ -55,8 +59,9 @@ function transactionToCSVRow(transaction: Transaction, options: ExportOptions, u
     transaction.type,
     formatDateValue(transaction.transactionDate),
     transaction.stockSymbol,
+    ...(holding ? [holding.name] : []),
     transaction.numberOfShares.toString(),
-    ...(unit ? [unit] : []),
+    ...(holding ? [holding.unit] : []),
     formatValue(transaction.type === "dividend" ? null : transaction.pricePerShare),
     formatValue(transaction.type === "dividend" ? transaction.dividendPerShare : null),
     formatValue(commissionValue),
@@ -73,7 +78,7 @@ function getCSVHeaders(includeUnits: boolean): string[] {
     "Type",
     "Transaction Date",
     ...(includeUnits
-      ? ["Symbol", "Quantity", "Unit", "Price per Unit (PKR)"]
+      ? ["Symbol", "Name", "Quantity", "Unit", "Price per Unit (PKR)"]
       : ["Stock Symbol", "Number of Shares", "Price per Share"]),
     "Dividend per Share",
     "Commission/Taxes",
@@ -91,11 +96,16 @@ export function exportTransactionsToCSV(
   options: ExportOptions = {}
 ): string {
   const { includeHeaders = true } = options;
-  const unitOf = (transaction: Transaction) => assets.get(transaction.stockSymbol).assetClass.quantity.unit;
-  const includeUnits = transactions.some((transaction) => unitOf(transaction) !== DEFAULT_ASSET_CLASS.quantity.unit);
+  const describeHolding = (transaction: Transaction) => {
+    const { name, assetClass } = assets.get(transaction.stockSymbol);
+    return { name, unit: assetClass.quantity.unit };
+  };
+  const includeUnits = transactions.some(
+    (transaction) => describeHolding(transaction).unit !== DEFAULT_ASSET_CLASS.quantity.unit
+  );
   const headers = includeHeaders ? getCSVHeaders(includeUnits) : [];
   const rows = transactions.map((transaction) =>
-    transactionToCSVRow(transaction, options, includeUnits ? unitOf(transaction) : undefined)
+    transactionToCSVRow(transaction, options, includeUnits ? describeHolding(transaction) : undefined)
   );
   const headerRow = headers.map((header: string) => `"${header}"`).join(",");
   const dataRows = rows.map((row) => row.map((cell: string) => `"${cell}"`).join(","));
