@@ -5,7 +5,7 @@ import {
 } from "@/actions/portfolioPerformance/helpers";
 import { calculateSectorAllocation } from "@/app/portfolio/[portfolioId]/components/Allocation/utils/allocationCalculation";
 import type { StockPerformance } from "@/db/schema";
-import { createAssetRegistry } from "@/lib/assetClasses";
+import { createAssetRegistry, searchAssets } from "@/lib/assetClasses";
 import { createTransactionSchemas } from "@/types/transactionTypes";
 import { exportTransactionsToCSV } from "@/utils/helpers/exportTransactionsHelpers";
 import assert from "node:assert/strict";
@@ -13,8 +13,33 @@ import { test } from "node:test";
 
 const GOLD_SYMBOL = "XAU";
 const assets = createAssetRegistry([
-  { symbol: GOLD_SYMBOL, assetType: "gold", name: "Gold (24K)", sector: "Gold", isETF: false },
-  { symbol: "OGDC", assetType: "stock", name: "Oil & Gas Development Company", sector: "OIL & GAS", isETF: false },
+  {
+    symbol: GOLD_SYMBOL,
+    assetType: "gold",
+    name: "Gold (24K)",
+    sector: "Gold",
+    issuer: null,
+    category: null,
+    isETF: false,
+  },
+  {
+    symbol: "OGDC",
+    assetType: "stock",
+    name: "Oil & Gas Development Company",
+    sector: "OIL & GAS",
+    issuer: null,
+    category: null,
+    isETF: false,
+  },
+  ...["Debt", "Equity"].map((plan) => ({
+    symbol: `MUFAP-${plan}`,
+    assetType: "fund" as const,
+    name: `UBL Retirement Saving Fund - ${plan}`,
+    sector: null,
+    issuer: "UBL Fund Managers Limited",
+    category: `VPS-${plan}`,
+    isETF: false,
+  })),
 ]);
 const { transactionSchema, importTransactionSchema } = createTransactionSchemas(assets);
 
@@ -45,7 +70,7 @@ const emptyPerformance: StockPerformance = {
   updatedAt: new Date(),
 };
 
-test("only gold accepts fractional quantities, and gold rejects dividends and bulk import", () => {
+test("stocks reject fractional quantities, and gold rejects dividends and bulk import", () => {
   assert.equal(transactionSchema.parse({ ...trade, stockSymbol: " xau " }).stockSymbol, GOLD_SYMBOL);
   assert.equal(transactionSchema.safeParse({ ...trade, type: "dividend", dividendPerShare: 10 }).success, false);
   assert.equal(transactionSchema.safeParse({ ...trade, stockSymbol: "OGDC" }).success, false);
@@ -89,7 +114,7 @@ test("CSV export keeps the old columns unless the portfolio holds gold", () => {
   const stock = { ...transactionSchema.parse({ ...trade, stockSymbol: "OGDC", numberOfShares: 4 }), id: 2 };
   assert.match(
     exportTransactionsToCSV([gold, stock], assets, { currencyFormat: "raw" }),
-    /"XAU","0.125","tola","400000.5"/
+    /"XAU","Gold \(24K\)","0.125","tola","400000.5"/
   );
   assert.match(exportTransactionsToCSV([stock], assets), /"Number of Shares","Price per Share"/);
 });
@@ -99,4 +124,14 @@ test("a held symbol missing from the instruments table is still valued as a stoc
   const quote = { symbol: "DELISTED", price: 12, updatedAt: new Date("2026-12-01T00:00:00Z") };
   assert.equal(calculateHoldingPerformance(position, quote, 11, assets)?.currentValue, 120);
   assert.equal(assets.get("DELISTED").label, "DELISTED");
+});
+
+test("a fund is found by words from its name, house and category, and its plans stay distinguishable", () => {
+  const found = searchAssets(assets.assets, "ubl equity vps");
+  assert.deepEqual(
+    found.map(({ symbol }) => symbol),
+    ["MUFAP-Equity"]
+  );
+  assert.notEqual(assets.get("MUFAP-Equity").shortLabel, assets.get("MUFAP-Debt").shortLabel);
+  assert.equal(found[0].sector, "VPS-Equity");
 });

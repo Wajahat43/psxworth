@@ -29,7 +29,7 @@ export const AllocationPerformance = ({ stocks }: AllocationPerformanceProps) =>
     if (viewMode === "stocks") {
       return stocks
         .map((s) => ({
-          name: assets.get(s.stockSymbol).label,
+          name: assets.get(s.stockSymbol).shortLabel,
           x: (s.currentValue / totalValue) * 100,
           y: getReturnPct(s),
         }))

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { FormControl, FormItem, useFormField } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import type { Asset } from "@/lib/assetClasses";
+import { type Asset, searchAssets } from "@/lib/assetClasses";
 import { useAssets } from "@/lib/assetClasses/AssetsProvider";
 import { cn } from "@/lib/utils";
 import { ChevronsUpDown, Check, Search } from "lucide-react";
@@ -30,13 +30,7 @@ export function StockSelect<TFieldValues extends FieldValues>({
   const [searchValue, setSearchValue] = useState("");
   const { assets } = useAssets();
   const options = assets.filter((asset) => !dividendPayingOnly || asset.assetClass.supportsDividends);
-  const filteredStocks = !searchValue
-    ? options
-    : options.filter(
-        (stock) =>
-          stock.symbol.toLowerCase().includes(searchValue.toLowerCase()) ||
-          stock.name.toLowerCase().includes(searchValue.toLowerCase())
-      );
+  const filteredStocks = searchAssets(options, searchValue);
 
   const handleSelect = (stockSymbol: string) => {
     if (error) {
@@ -58,11 +52,11 @@ export function StockSelect<TFieldValues extends FieldValues>({
         role="option"
         aria-selected={isSelected}
       >
-        <div className="flex flex-col">
-          <span className="font-semibold">{stock.symbol}</span>
-          <span className="text-sm font-medium text-gray-100/80 truncate">{stock.name}</span>
+        <div className="flex min-w-0 flex-col">
+          <span className="font-semibold truncate">{stock.label}</span>
+          <span className="text-sm font-medium text-gray-100/80 truncate">{stock.description}</span>
         </div>
-        <Check className={cn("ml-auto h-4 w-4", isSelected ? "opacity-100" : "opacity-0")} />
+        <Check className={cn("ml-auto h-4 w-4 shrink-0", isSelected ? "opacity-100" : "opacity-0")} />
       </div>
     );
   };
@@ -86,15 +80,11 @@ export function StockSelect<TFieldValues extends FieldValues>({
                 ? (() => {
                     const selectedStock = options.find((stock) => stock.symbol === field.value);
                     return selectedStock ? (
-                      <div className="flex gap-1 items-start">
-                        <span className="font-semibold">{selectedStock.symbol}</span>
-                        <span>-</span>
-                        <span className="text-sm text-slate-400 hidden md:block">
-                          {selectedStock.name.length > 25
-                            ? `${selectedStock.name.slice(0, 25)}...`
-                            : selectedStock.name}
-                        </span>
-                        <span className="text-sm text-slate-400 block md:hidden">{selectedStock.name}</span>
+                      <div className="flex min-w-0 gap-1 items-baseline">
+                        <span className="font-semibold truncate">{selectedStock.label}</span>
+                        {selectedStock.assetClass.labelBy === "symbol" && (
+                          <span className="text-sm text-slate-400 truncate">- {selectedStock.description}</span>
+                        )}
                       </div>
                     ) : (
                       field.value

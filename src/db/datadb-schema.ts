@@ -14,9 +14,11 @@ export const stocksPricesTable = pgTable("StocksPrices", {
 
 export const instrumentsTable = pgTable("instruments", {
   symbol: text("symbol").primaryKey().notNull(),
-  assetType: text("assetType", { enum: ["stock", "gold"] }).notNull(),
+  assetType: text("assetType", { enum: ["stock", "gold", "fund"] }).notNull(),
   name: text("name").notNull(),
   sector: text("sector"),
+  issuer: text("issuer"),
+  category: text("category"),
   isETF: boolean("isETF").notNull().default(false),
   isDebt: boolean("isDebt").notNull().default(false),
   isGEM: boolean("isGEM").notNull().default(false),
